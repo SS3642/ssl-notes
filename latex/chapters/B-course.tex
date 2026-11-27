@@ -1,0 +1,52 @@
+\chapter{Course Information and Study Plan}
+
+\section{Syllabus}
+\begin{longtable}{@{}P{4.03cm}P{7.88cm}P{2.75cm}@{}}
+\toprule
+\textbf{Topic} & \textbf{Contents} & \textbf{In this book} \\ \midrule
+Unix command line & Filesystem, file tools, text tools, processes, permissions & Ch.~1 to 3 \\
+Bash scripting & Scripts, sed, awk & Ch.~4, 5 \\
+Code management & Git, Make, IDE, debugger & Ch.~6, 7 \\
+Web development & HTML, CSS, JavaScript & Ch.~8, 9 \\
+Python & Language, NumPy, Matplotlib & Ch.~10 to 12 \\
+Spreadsheets & (no notes taken) & \\
+\LaTeX & Documents, maths, tables, references & Ch.~14 \\
+\emph{Extra} & Pandas (not in the course) & Ch.~13 \\
+\bottomrule
+\end{longtable}
+
+\section{Evaluation}
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+SAFE quizzes & 15\% \\
+Midsem lab exam & 25\% \\
+Endsem lab exam & 35\% \\
+Participation (in class and in lab) & 10\% \\
+Project & 15\% \\
+Lab practice & not graded \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What to do (my study plan from the notebook)}
+\begin{enumerate}
+\item Use the console and try every command; run the test cases given with each lab.
+\item Advanced Unix command-line slides.
+\item \emph{Bash Guide for Beginners} for \cmd|for|, \cmd|if|, \cmd|while|; the Bash Reference Manual
+      sections 3.2.5.1 (looping constructs) and 3.2.5.2 (conditional constructs).
+\item Web development: HTML forms; all of CSS; JavaScript (course code and slides, a book on JS, W3Schools).
+\item Code management: Make slides, write small example Makefiles, GDB slides and GDB exercises.
+\end{enumerate}
+
+\section{Lab exam checklist}
+\begin{itemize}
+\item Quote every variable and every pattern: \cmd|"$file"|, \cmd|grep "she*"|, \cmd|find . -name "*.txt"|.
+\item No spaces around \cmd|=| in Bash; spaces inside \cmd|[ ]| and \cmd|[[ ]]|.
+\item Arithmetic only inside \cmd|$(( ))|.
+\item \cmd|uniq| needs sorted input; \cmd|sort -n| for numbers.
+\item awk is 1-based; \cmd|$1 = $1| to apply OFS; \cmd|END| needs input.
+\item Make recipes start with a TAB; add \cmd|.PHONY| for non-file targets.
+\item JavaScript: \cmd|===|, \cmd|let|, numeric \cmd|sort((a, b) => a - b)|, \cmd|event.preventDefault()| on forms.
+\item Python: \cmd|is None|; \cmd|sort()| returns \cmd|None|; one-element tuples need a comma.
+\end{itemize}

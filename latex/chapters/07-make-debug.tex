@@ -1,0 +1,347 @@
+\chapter{Compilation, Make and Debugging}
+
+\section{From source to running program}
+\begin{center}
+\begin{tikzpicture}[font=\rmfamily\small,
+  f/.style={draw=accent,fill=accentlight,minimum width=1.6cm,minimum height=7mm,font=\ttfamily\small},
+  ar/.style={-{Stealth},thick},lab/.style={font=\rmfamily\scriptsize,midway,fill=white,inner sep=1pt}]
+\node[f] (fc) {f.c};
+\node[f,right=2.4cm of fc] (gc) {g.c};
+\node[f,below=1cm of fc] (fo) {f.o};
+\node[f,below=1cm of gc] (go) {g.o};
+\node[f,right=1.4cm of go] (lib) {libm.a};
+\node[f,below=1.2cm of $(fo)!0.5!(go)$] (exe) {a.out};
+\node[circle,draw=fixcol,fill=fixlight,below=1cm of exe,align=center,font=\rmfamily\scriptsize] (run) {running\\process};
+\draw[ar] (fc) -- node[lab]{compile} (fo);
+\draw[ar] (gc) -- node[lab]{compile} (go);
+\draw[ar] (fo) -- (exe); \draw[ar] (go) -- (exe); \draw[ar] (lib) -- node[lab]{link} (exe);
+\draw[ar] (exe) -- node[lab]{load} (run);
+\draw[ar,dashed] (lib.south) |- node[lab,pos=0.7]{dynamic linking (at run time)} (run.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{longtable}{@{}P{2.45cm}P{12.63cm}@{}}
+\toprule
+\textbf{1. Preprocess} & Text substitution: \cmd|#include| pastes the header, \cmd|#define XYZ 456| replaces every \cmd|XYZ| by \cmd|456|, \cmd|#ifdef| keeps or drops code. \\
+\textbf{2. Compile} & Each \cmd|.c|/\cmd|.cpp| becomes an object file \cmd|.o|. Calls to functions defined elsewhere are left unresolved; that is not an error yet. \\
+\textbf{3. Link} & Object files and libraries are combined into one executable; every unresolved name must now be found. \\
+\textbf{4. Load} & The OS copies the executable into memory: it becomes a process. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+cc -c f.c                 # stop after compiling: produces f.o
+cc -o sanidhya f.o g.o -lm  # link into an executable named sanidhya (default a.out)
+./sanidhya
+\end{lstlisting}
+
+\paragraph{Static versus dynamic linking.} With static linking the library code is copied into every
+executable. With dynamic linking it is attached at run time, so all running programs that use the
+maths library share one copy in RAM, and the library can be updated without relinking.
+
+\section{The preprocessor}
+\begin{lstlisting}[language=C]
+#define NDEBUG            /* or compile with: g++ -DNDEBUG prog.cpp */
+#ifdef NDEBUG
+    /* code used when NDEBUG is defined */
+#else
+    /* code used otherwise */
+#endif
+
+#ifdef DEBUG              /* compile with g++ -g -c -DDEBUG to enable */
+    printf("x = %d\n", x);
+#endif
+\end{lstlisting}
+
+\begin{imp}[Include guards]
+If \cmd|main.cpp| includes both \cmd|physics.h| and \cmd|geometry.h|, and \cmd|physics.h| also includes
+\cmd|geometry.h|, every struct in \cmd|geometry.h| is defined twice: compilation error. Wrap each header:
+\begin{lstlisting}[language=C,backgroundcolor=\color{implight}]
+#ifndef GEOMETRY_H
+#define GEOMETRY_H
+struct Point { double x, y; };
+double dist(struct Point a, struct Point b);
+#endif
+\end{lstlisting}
+\end{imp}
+
+\paragraph{assert.} \cmd|#include <cassert>| then \cmd|assert(1 + 1 == 2);|. If the condition is false the
+program stops with the file and line. Defining \cmd|NDEBUG| removes all asserts.
+
+\section{Make}
+\begin{keyidea}
+A Makefile describes a \textbf{dependency DAG} (directed acyclic graph): each target, the files it depends
+on, and the recipe to build it. \cmd|make| compares \textbf{modification times} and rebuilds only targets
+older than one of their prerequisites, checking prerequisites recursively first (like a DFS).
+\end{keyidea}
+
+\begin{center}
+\begin{tikzpicture}[font=\ttfamily\small,f/.style={draw=accent,fill=accentlight,minimum width=1.3cm,minimum height=6mm},ar/.style={-{Stealth}}]
+\node[f] (fc) {f.c}; \node[f,right=0.4cm of fc] (fh) {f.h};
+\node[f,right=1.2cm of fh] (gc) {g.c}; \node[f,right=0.4cm of gc] (gh) {g.h};
+\node[f,right=1.2cm of gh] (hc) {h.c}; \node[f,right=0.4cm of hc] (hh) {h.h};
+\node[f,below=1cm of $(fc)!0.5!(fh)$] (fo) {f.o};
+\node[f,below=1cm of $(gc)!0.5!(gh)$] (go) {g.o};
+\node[f,below=1cm of $(hc)!0.5!(hh)$] (ho) {h.o};
+\node[f,below=1cm of go,draw=fixcol,fill=fixlight] (exe) {sanidhya};
+\foreach \a/\b in {fc/fo,fh/fo,gc/go,gh/go,hc/ho,hh/ho,fo/exe,go/exe,ho/exe} \draw[ar] (\a) -- (\b);
+\end{tikzpicture}
+\end{center}
+If only \cmd|g.c| changes, make recompiles \cmd|g.o| and relinks \cmd|sanidhya|; \cmd|f.o| and \cmd|h.o| are reused.
+
+\subsection{Rules}
+\begin{lstlisting}[language=make]
+target: prerequisites
+	recipe            # each recipe line MUST start with a TAB character
+\end{lstlisting}
+The file must be named \cmd|Makefile|, \cmd|makefile| or \cmd|GNUmakefile|; otherwise use \cmd|make -f name|.
+Running \cmd|make| alone builds the \textbf{first} target, so put \cmd|all| first.
+
+\begin{lstlisting}[language=make]
+OBJ = udp-test.o sockutil.o timeutil.o
+
+all: udp-test                       # first rule = default goal
+
+udp-test: $(OBJ)
+	cc -o udp-test $(OBJ) -lm
+
+udp-test.o: udp-test.c sockutil.h timeutil.h sync.h
+	cc -c udp-test.c
+
+.PHONY: clean
+clean:
+	-rm -f *.o udp-test             # leading - : ignore errors and continue
+\end{lstlisting}
+
+\begin{longtable}{@{}P{3.02cm}P{12.06cm}@{}}
+\toprule
+\cmd|make sockutil.o| & Build only that target (following the DAG below it). \\
+\cmd|make -k| & Keep going after an error and build as much as possible. \\
+\cmd|make -n| & Dry run: print the commands without running them. \\
+\cmd|make -f other.mk| & Use a different makefile. \\
+\cmd|.PHONY: clean| & \cmd|clean| is not a file. Without this, if a file named \cmd|clean| exists and has no prerequisites, make thinks it is up to date and the recipe never runs. \\
+\cmd|@echo hi| & A leading \cmd|@| stops make from echoing the command itself before running it. \\
+\bottomrule
+\end{longtable}
+
+\begin{pitfall}
+Because make trusts modification times, \cmd|touch file.c| forces a rebuild, and copying files that keep
+old timestamps can make it skip one.
+\end{pitfall}
+
+\subsection{Shortening Makefiles}
+\paragraph{1. Variables.}
+\begin{longtable}{@{}P{3.58cm}P{11.50cm}@{}}
+\toprule
+\cmd|CC = gcc| & Recursive assignment: the right side is re-evaluated every time the variable is used. \\
+\cmd|SRC := $(shell find . -name "*.c")| & Simple assignment: evaluated once, immediately. Use it for expensive \cmd|$(shell ...)|. \\
+\cmd|CFLAGS += -Wall| & Append. \\
+\cmd|CFLAGS ?= -std=c++11| & Set only if not already set (for example from the environment or command line). \\
+\cmd|override CFLAGS = -Wall| & Ignore whatever the command line says. \\
+\cmd|override CFLAGS += -Wall| & Append even to a command-line value. \\
+\bottomrule
+\end{longtable}
+
+\paragraph{2. Automatic variables.}
+\begin{longtable}{@{}P{1.51cm}P{13.57cm}@{}}
+\toprule
+\cmd|$@| & The target. \\
+\cmd|$<| & The first prerequisite. \\
+\cmd|$^| & All prerequisites (duplicates removed). \\
+\cmd|$?| & Prerequisites newer than the target. \\
+\bottomrule
+\end{longtable}
+
+\paragraph{3. Pattern rules.}
+\begin{lstlisting}[language=make]
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+\end{lstlisting}
+When make needs \cmd|util.o| it matches \cmd|%| with \cmd|util| and looks for \cmd|util.c|. A specific rule
+(\cmd|hi.o: hi.cpp|) is preferred over a pattern rule. A \emph{static pattern rule} limits the pattern to a list:
+\cmd|$(OBJS): %.o: %.c|.
+
+\paragraph{4. Functions.}
+\begin{longtable}{@{}P{5.65cm}P{9.42cm}@{}}
+\toprule
+\cmd|$(wildcard *.c)| & Files in the directory matching a glob (\cmd|$(wildcard ./src/*.c)| with a path). \\
+\cmd|$(patsubst %.c,%.o,$(SRCS))| & Change many names at once. Shorthand: \cmd|$(SRCS:.c=.o)|. \\
+\cmd|$(basename a.c b.c)| & \cmd|a b|: strip extensions. \\
+\cmd|$(notdir src/a.c)| / \cmd|$(dir src/a.c)| & \cmd|a.c| / \cmd|src/|. \\
+\cmd|$(filter %.c,$(FILES))| & Keep words matching a pattern (\cmd|filter-out| for the opposite). \\
+\cmd|$(sort list)| & Sort and remove duplicates. \\
+\cmd|$(shell cmd)| & Run a shell command and use its output, for example a recursive \cmd|find|. \\
+\cmd|vpath %.cpp src lib| & Directories to search for \cmd|.cpp| prerequisites not found in the current directory. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=make]
+CC      = gcc
+CFLAGS  = -g -Wall
+SRCS    := $(wildcard *.c)               # main1.c main2.c main3.c
+TARGETS := $(basename $(SRCS))           # main1 main2 main3
+
+all: $(TARGETS)
+
+$(TARGETS): %: %.c                       # static pattern rule: each main from its .c
+	$(CC) $(CFLAGS) $< -o $@
+
+.PHONY: all clean
+clean:
+	-rm -f $(TARGETS)
+\end{lstlisting}
+
+\begin{imp}[\texttt{\%} versus \texttt{*}]
+\cmd|%| is make's \emph{matcher} in pattern rules and functions such as \cmd|patsubst|; it stands for the
+same stem on both sides. \cmd|*| is a shell-style \emph{selector} that searches the current directory, and
+is expanded only inside \cmd|$(wildcard)|, in prerequisites, or by the shell in recipes.
+\end{imp}
+
+\subsection{Make versus shell: \texttt{\$} and quoting}
+Make expands \cmd|$(...)| \emph{first}, then hands the recipe line to the shell.
+\begin{longtable}{@{}P{5.28cm}P{9.80cm}@{}}
+\toprule
+\cmd|echo $(PID)| & Make variable \cmd|PID| is empty, so the shell runs \cmd|echo|. \\
+\cmd|echo $$PID| / \cmd|echo $$$$| & \cmd|$$| is a literal \cmd|$| for the shell: prints the shell variable / the shell's PID. \\
+\cmd|MSG = hi| then \cmd|echo "hi" $(MSG)| & Make produces \cmd|echo "hi" hi|; the shell prints \cmd|hi hi|. \\
+\cmd|MSG = "hi"| then \cmd|echo "$(MSG)"| & Make produces \cmd|echo ""hi""|; quotes pair up as two empty strings around \cmd|hi|; prints \cmd|hi|. \\
+\cmd|thing_wrong = *.o| & Stays the literal string \cmd|*.o|; only the shell may glob it later, and if no file matches, the literal \cmd|*.o| survives. \\
+\cmd|thing_right = $(wildcard *.o)| & The actual list of matching files (empty if none). \\
+\bottomrule
+\end{longtable}
+
+\begin{fixnote}[Header dependencies]
+List headers as prerequisites of the objects that include them, not of the executable:
+\cmd|1.o: 1.c 2.h| and \cmd|2.o: 2.c 1.h|, then \cmd|exec: 1.o 2.o|. The executable depends on object
+files only; \cmd|.c| files are never prerequisites of other \cmd|.o| files.
+\end{fixnote}
+
+\section{Debugging}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+Compile-time error & Found before the program runs (syntax, types, missing declarations). \\
+Run-time error & Happens while running (segfault, wrong answer, infinite loop). \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Reading long compiler output.} \cmd!g++ prog.cpp 2>&1 | less!. Errors go to stderr, and a pipe carries only
+stdout, so \cmd|2>&1| is needed to page them.
+
+\subsection{GDB}
+Compile with \cmd|-g| to include debug information: \cmd|g++ -g broken.cpp -o broken|, then \cmd|gdb ./broken|.
+
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|run| (\cmd|r|) & Start the program; it runs until a breakpoint or crash. \\
+\cmd|break broken.cpp:43| & Breakpoint at a line. Also \cmd|break 26|, \cmd|break func|. \\
+\cmd|break 23 if i == count-1| & Conditional breakpoint. \\
+\cmd|info breakpoints| / \cmd|delete 2| & List breakpoints / delete breakpoint 2. \\
+\cmd|next| (\cmd|n|) & Execute the next line, stepping \emph{over} function calls. \\
+\cmd|step| (\cmd|s|) & Step \emph{into} the function call on this line. \\
+\cmd|finish| & Run until the current function returns (useful after stepping in by mistake). \\
+\cmd|continue| (\cmd|c|) & Run to the next breakpoint. \\
+\cmd|print n| (\cmd|p n|) & Print a variable or expression. \cmd|p buffer[0] = 'z'| assigns. \\
+\cmd|display result| & Print \cmd|result| automatically every time execution stops. \\
+\cmd|watch var| & Stop whenever \cmd|var| changes (\cmd|watch var if cond|). \\
+\cmd|info args| / \cmd|info locals| & Arguments / local variables of the current frame. \\
+\cmd|backtrace| (\cmd|bt|) & The call stack. \cmd|frame 2| selects a frame; \cmd|up| / \cmd|down| move through them. \\
+\cmd|list| & Show source code around the current line. \\
+\cmd|jump 15| & Continue execution at line 15. \\
+\cmd|help| & List of all commands. \\
+\bottomrule
+\end{longtable}
+
+\subsection{A short GDB session}
+\begin{lstlisting}[language=C]
+int fact(int n) {                 // fact.cpp
+    if (n == 0) return 1;         // line 3
+    return n * fact(n - 1);       // line 4
+}
+int main() {
+    int total = 0;
+    for (int i = 1; i <= 5; i++)
+        total += fact(i);         // line 9
+    printf("%d\n", total);
+}
+\end{lstlisting}
+\begin{lstlisting}[language=bash]
+$ g++ -g -O0 -o fact fact.cpp
+$ gdb ./fact
+(gdb) break fact if n == 0          # stop only at the base case
+(gdb) run
+Breakpoint 1, fact (n=0) at fact.cpp:3
+(gdb) bt                            # how did we get here?
+#0  fact (n=0) at fact.cpp:3
+#1  fact (n=1) at fact.cpp:4
+#2  main () at fact.cpp:9
+(gdb) up                            # move to the caller's frame
+(gdb) p n
+$1 = 1
+(gdb) finish                        # run until this frame returns
+Value returned is $2 = 1
+(gdb) continue
+\end{lstlisting}
+Compile with \cmd|-O0| as well as \cmd|-g| while debugging: optimisation reorders and removes code, so lines and
+variables may appear ``optimized out''.
+
+\subsection{Profiling with gprof}
+A \textbf{profiler} measures where a program spends its time, so you optimise the function that matters instead
+of guessing. gprof works in three steps.
+\begin{lstlisting}[language=bash]
+$ g++ -pg -o profile profile.cpp     # 1. compile AND link with -pg (adds timing instrumentation)
+$ ./profile                          # 2. run normally; on exit it writes gmon.out (binary data)
+$ gprof -b profile gmon.out | less   # 3. report; -b drops the long explanations
+\end{lstlisting}
+
+For a program that calls \cmd|slow_sum| (a double loop) 3 times and \cmd|fast_sum| (a single loop) 1000 times,
+the report starts with the \textbf{flat profile}:
+\begin{lstlisting}[style=out]
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  ms/call  ms/call  name
+ 77.78      0.07     0.07        3    23.33    23.33  slow_sum(int)
+ 22.22      0.09     0.02     1000     0.02     0.02  fast_sum(int)
+\end{lstlisting}
+\begin{longtable}{@{}P{3.20cm}P{11.88cm}@{}}
+\toprule
+\cmd|% time| & Share of total run time spent \emph{inside} this function. Sort key of the table. \\
+\cmd|self seconds| & Time in the function itself, excluding functions it calls. \\
+\cmd|cumulative| & Running total of \cmd|self seconds| down the table. \\
+\cmd|calls| & How many times it was called. \\
+\cmd|self ms/call| & Average own time per call. \\
+\cmd|total ms/call| & Average time per call \emph{including} its children. \\
+\bottomrule
+\end{longtable}
+
+The \textbf{call graph} that follows shows, for every function, who called it and whom it called, with the time
+attributed to each edge:
+\begin{lstlisting}[style=out]
+index % time    self  children    called     name
+[1]    100.0    0.00    0.09                 main [1]
+                0.07    0.00       3/3           slow_sum(int) [2]
+                0.02    0.00    1000/1000        fast_sum(int) [3]
+\end{lstlisting}
+Reading it: \cmd|main| itself does almost nothing (\cmd|self 0.00|); all 0.09 s are in its children, and 0.07 s
+of that comes from the three calls to \cmd|slow_sum|. That is the function to optimise.
+
+\begin{fixnote}[Reading a profile correctly]
+gprof samples the program counter every 0.01 s, so very short runs give noisy percentages: profile with
+realistic input sizes. A function with huge \cmd|calls| but tiny \cmd|self ms/call| is cheap per call and may
+only need fewer calls; a function with few calls but large \cmd|self| time needs a better algorithm.
+\end{fixnote}
+
+\subsection{IDE}
+An Integrated Development Environment (VS Code, CLion, Eclipse) combines an editor, a build system and a
+debugger in one tool. Its ``Run'' and ``Debug'' buttons call the same tools as this chapter: the compiler,
+\cmd|make| (or CMake) and \cmd|gdb|; breakpoints set by clicking are GDB breakpoints.
+
+\section{Summary}
+\begin{itemize}
+\item Building a C/C++ program is preprocess $\to$ compile (one \cmd|.o| per source) $\to$ link $\to$ load.
+      Include guards stop a header being pasted twice.
+\item A Makefile is a dependency DAG; \cmd|make| rebuilds only targets older than their prerequisites.
+      Variables, automatic variables (\cmd|$@ $< $^|), pattern rules and functions keep it short; \cmd|.PHONY|
+      marks targets that are not files.
+\item Debug with \cmd|-g -O0| and GDB: breakpoints (optionally conditional), \cmd|next|/\cmd|step|/\cmd|finish|,
+      \cmd|print|/\cmd|display|/\cmd|watch|, and \cmd|bt| to see the call stack.
+\item Profile with \cmd|-pg| and gprof: the flat profile says \emph{where} time goes; the call graph says \emph{who} caused it.
+\end{itemize}

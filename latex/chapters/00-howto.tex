@@ -1,0 +1,44 @@
+\chapter*{How to use this handbook}
+\addcontentsline{toc}{chapter}{How to use this handbook}
+
+\section*{Reading guide}
+Four kinds of box appear throughout. Here is one of each.
+
+\begin{keyidea}
+The one idea that the rest of the section depends on.
+\end{keyidea}
+
+\begin{imp}[Important]
+A point worth remembering for quizzes and lab exams.
+\end{imp}
+
+\begin{pitfall}[Easy to get wrong]
+A mistake that is easy to make; many come from labs, quizzes and the midsem.
+\end{pitfall}
+
+\begin{fixnote}
+A precise detail or a common misconception, stated exactly.
+\end{fixnote}
+
+\section*{PDF or notebook?}
+\begin{longtable}{@{}P{3.30cm}P{5.50cm}P{5.86cm}@{}}
+\toprule
+& \textbf{This PDF} & \textbf{Jupyter notebooks} \\ \midrule
+Purpose & Complete, ordered reference for revision before quizzes and lab exams & Learning by running and changing code \\
+Covers & Every chapter of the course plus Pandas & Python, NumPy, Matplotlib, Pandas \\
+Best for & Exams, quick lookup, printing & First-time learning, practice, experiments \\
+\bottomrule
+\end{longtable}
+
+The tools that live in a terminal (Bash, sed, awk, Git, Make, GDB) or a browser (HTML, CSS, JS) are
+better learnt by typing commands in a real terminal or browser console, so they exist only in this PDF.
+The Python side is best learnt in notebooks, so those chapters have both forms. The PDF chapter is
+the summary; the notebook is the long, runnable version.
+
+\section*{Conventions}
+\begin{itemize}
+  \item \cmd|$ command| is typed at a shell prompt; lines without \cmd|$| in the same block are output.
+  \item \cmd|>>>| marks Python REPL input. In a JavaScript block, \cmd|// ->| shows the value printed.
+  \item Every command and output in this handbook was run on Ubuntu (Bash 5, GNU coreutils, GNU sed 4.9,
+        gawk 5, GNU Make 4, Python 3.13, NumPy 2, Pandas 3, Node 22) while writing it.
+\end{itemize}

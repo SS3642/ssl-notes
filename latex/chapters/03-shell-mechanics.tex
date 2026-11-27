@@ -1,0 +1,226 @@
+\chapter{Shell Mechanics: Expansion, Quoting, Redirection}\label{ch:shell}
+
+\begin{keyidea}
+The shell processes every word \emph{before} the command sees it. The command never sees quotes,
+globs or \cmd|$var|; it sees only the final list of arguments. To predict any command, ask:
+``what argument list does the shell build?''
+\end{keyidea}
+
+\section{The order of expansions}
+Bash applies these steps to every command line, in this order:
+\begin{enumerate}
+\item \textbf{Brace expansion}: \cmd|file{1..3}| $\to$ \cmd|file1 file2 file3|.
+\item \textbf{Tilde expansion}: \cmd|~| $\to$ \cmd|/home/user|.
+\item \textbf{Parameter, arithmetic and command substitution}: \cmd|$x|, \cmd|$((1+2))|, \cmd|$(cmd)|.
+\item \textbf{Word splitting}: unquoted results are split on spaces, tabs and newlines (the \cmd|IFS| characters).
+\item \textbf{Globbing} (pathname expansion): unquoted \cmd|* ? [ ]| are replaced by matching file names.
+\item \textbf{Quote removal}: the quotes themselves are removed.
+\end{enumerate}
+
+\begin{imp}[Brace expansion happens first]
+Because braces are expanded before variables, \cmd|a=1; b=3; echo {$a..$b}| prints \cmd|{1..3}|, not
+\cmd|1 2 3|. Use \cmd|seq $a $b| or a C-style loop when the bounds are variables.
+\end{imp}
+
+\section{Quoting}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\textbf{Form} & \textbf{What the shell does} \\ \midrule
+Unquoted & Full processing: variables expand, the result is word-split, globs expand, a backslash escapes the next character and is then removed. \\
+\cmd|"double"| & Variables, \cmd|$( )| and \cmd|`backquotes`| still expand; \cmd|\| still escapes \cmd|$ ` " \|. No word splitting, no globbing. \\
+\cmd|'single'| & Nothing is special. Every character is literal; you cannot put a \cmd|'| inside. \\
+\cmd|$'...'| & ANSI-C quoting: \cmd|$'\n'| is a real newline, \cmd|$'\t'| a tab. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ x="a   b"
+$ echo $x          # word splitting: echo receives two args "a" and "b"
+a b
+$ echo "$x"        # one argument, spacing kept
+a   b
+$ echo hello    world       # -> hello world
+$ echo "hello    world"     # -> hello    world
+$ echo '$HOME' "$HOME"      # -> $HOME /home/user
+\end{lstlisting}
+
+\subsection{Backslashes and \texttt{echo}}
+\begin{lstlisting}[language=bash]
+$ echo hello\nworld        # unquoted: shell eats the \, echo gets "hellonworld"
+hellonworld
+$ echo "hello\nworld"      # quoted: echo gets the two chars \ and n, prints them
+hello\nworld
+$ echo -e hello\nworld     # -e cannot help: the \ was already removed by the shell
+hellonworld
+$ echo -e "hello\nworld"   # -e interprets \n
+hello
+world
+\end{lstlisting}
+
+\begin{longtable}{@{}P{1.88cm}P{13.19cm}@{}}
+\toprule
+\cmd|echo -n| & Do not print the trailing newline. \\
+\cmd|echo -e| & Interpret escapes such as \cmd|\n|, \cmd|\t|, \cmd|\e[32m| (colour). \\
+\cmd|echo -E| & Do not interpret escapes (the default). \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Always quote file name variables]
+\cmd|vim $file| with \cmd|file="abc def.txt"| opens \emph{two} files, \cmd|abc| and \cmd|def.txt|. Write
+\cmd|vim "$file"|. In a script, \cmd|"$1"| keeps an argument with spaces as one word.
+\end{imp}
+
+\section{Globbing (wildcards)}
+Globs match \emph{file names} and are expanded by the shell. They are not regular expressions.
+\begin{longtable}{@{}P{2.83cm}P{12.25cm}@{}}
+\toprule
+\cmd|*| & Any string, including empty (but not a leading \cmd|.| of hidden files). \\
+\cmd|?| & Exactly one character. \\
+\cmd|[ch]| & One character from the set. \cmd|*.[ch]| matches \cmd|a.c| and \cmd|b.h|. \\
+\cmd|[!ch]| or \cmd|[^ch]| & One character not in the set. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ ls
+1.2  a.c  b.h  x.y
+$ echo ?.?          # the shell replaces ?.? with matching names
+1.2 a.c b.h x.y
+$ echo *.[ch]
+a.c b.h
+$ echo "*.[ch]"     # quoted: no globbing
+*.[ch]
+$ cat ".*\.sh"      # cat does not understand regex: looks for a file with that literal name
+\end{lstlisting}
+
+\begin{fixnote}[Glob versus regex, side by side]\par\smallskip
+\begin{tabular}{@{}lll@{}}
+\textbf{Meaning} & \textbf{Glob (shell, find -name)} & \textbf{Regex (grep, sed, awk)} \\
+any one character & \cmd|?| & \cmd|.| \\
+any string & \cmd|*| & \cmd|.*| \\
+literal dot & \cmd|.| & \cmd|\.| \\
+one of a set & \cmd|[abc]| & \cmd|[abc]| \\
+\end{tabular}
+
+If a glob matches nothing, Bash leaves the pattern unchanged and passes it literally.
+\end{fixnote}
+
+\section{Standard streams and redirection}
+Every process starts with three open streams:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Stream} & \textbf{Number} & \textbf{C++ analogue} \\ \midrule
+standard input & 0 & \cmd|cin| \\
+standard output & 1 & \cmd|cout| \\
+standard error & 2 & \cmd|cerr| \\
+\bottomrule
+\end{tabular}
+\end{center}
+By default stdin is the keyboard, and both stdout and stderr go to the terminal.
+
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|cmd < file| & Read stdin from \cmd|file| (it must exist). Whatever the command expects from the keyboard comes from the file. \\
+\cmd|cmd > file| & Write stdout to \cmd|file|; create it or \textbf{truncate} it. \\
+\cmd|cmd >> file| & Append stdout to \cmd|file|; create it if missing. \\
+\cmd|cmd 2> err.txt| & Redirect stderr only. \\
+\cmd|cmd 2> err.txt 1> out.txt| & Separate files for errors and output. \\
+\cmd|cmd > file 2>&1| & Both streams into \cmd|file|. Order matters: first stdout goes to file, then stderr copies stdout. \\
+\cmd|cmd &> /dev/null| & Discard both streams. \cmd|/dev/null| swallows everything written to it. \\
+\cmd!cmd1 | cmd2! & Pipe: stdout of \cmd|cmd1| becomes stdin of \cmd|cmd2|. Stderr is not piped. \\
+\cmd!cmd 2>&1 | less! & Pipe both streams (useful for long compiler errors). \\
+\cmd|cmd <<< "text"| & Here-string: feed one string as stdin. \\
+\cmd|cmd << EOF| \ldots \cmd|EOF| & Here-document: feed several lines as stdin. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ wc -l file          # 2 file
+$ wc -l < file        # 2         (wc reads stdin, so it has no name to print)
+$ wc -l < file1 > file2          # count goes to file2; errors still show on screen
+$ grep -E "shell" < notes.txt     # same as grep -E "shell" notes.txt
+$ ls "?.?ch" 2> /tmp/err.txt      # the "No such file" message lands in err.txt
+\end{lstlisting}
+
+\begin{pitfall}[Redirecting onto the input file empties it]
+\cmd|awk '{print}' bubble.sh > bubble.sh| truncates \cmd|bubble.sh| \emph{before} awk starts reading it,
+so the file ends up empty. Write to a temporary file and move it back, or use an in-place option such
+as \cmd|sed -i|.
+\end{pitfall}
+
+\section{Pipes versus command substitution}
+\begin{longtable}{@{}P{3.39cm}P{11.69cm}@{}}
+\toprule
+\cmd!a | b! & Sends \cmd|a|'s output as \textbf{data on stdin} of \cmd|b|. \\
+\cmd|b $(a)| & Pastes \cmd|a|'s output into \cmd|b|'s \textbf{argument list}. Backquotes \cmd|`a`| are the old syntax. \\
+\cmd!a | xargs b! & Converts stdin lines into arguments: the bridge between the two. \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Which commands read stdin?]
+\cmd|cat|, \cmd|grep|, \cmd|sort|, \cmd|wc|, \cmd|cut|, \cmd|sed|, \cmd|awk|, \cmd|less| read stdin when no file is
+given. \cmd|echo|, \cmd|ls|, \cmd|rm|, \cmd|cp|, \cmd|mv| \textbf{ignore stdin} and only use arguments. Hence:
+\begin{itemize}
+\item \cmd!cat hi.sh | echo! and \cmd|echo < hi.sh| print nothing useful.
+\item \cmd!find . -name "*.log" | rm! fails; use \cmd!| xargs rm! or \cmd|-delete|.
+\item \cmd!ls | sort! sorts the \emph{names}; \cmd|sort $(ls)| sorts the \emph{contents} of all files together.
+\item To copy a command's result somewhere, \cmd!... | cp! does not work; use \cmd|cp $(...) dest|.
+\end{itemize}
+\end{imp}
+
+\section{Exit status}
+Every command returns an integer: \cmd|0| means success, anything else means failure. \cmd|$?| holds the
+status of the \emph{most recent} command.
+\begin{lstlisting}[language=bash]
+$ grep -q hello t ; echo $?     # 0: found
+$ grep -q zzz t   ; echo $?     # 1: not found
+$ echo $?                       # 0: status of the previous echo, not of grep
+$ ls nofile 2>/dev/null; res=$? # save it immediately if you need it later
+\end{lstlisting}
+
+\cmd|cmd1 && cmd2| runs \cmd|cmd2| only if \cmd|cmd1| succeeded; \cmd!cmd1 || cmd2! only if it failed.
+
+\section{Variables and the environment}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|name=value| & Create a \textbf{shell (local) variable}. No spaces around \cmd|=|. Visible only in this shell process. \\
+\cmd|export name| & Make it an \textbf{environment variable}: inherited by every child process. \\
+\cmd|env| & List all environment variables. \\
+\cmd|$HOME|, \cmd|$USER|, \cmd|$PWD|, \cmd|$SHELL| & Home directory, user name, current directory, your login shell. \\
+\cmd|$PATH| & Colon-separated directories searched, in order, for command names. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ MY_NAME="Sanidhya"
+$ bash -c 'echo "Hello, $MY_NAME"'     # child shell: variable not inherited
+Hello,
+$ export MY_NAME
+$ bash -c 'echo "Hello, $MY_NAME"'
+Hello, Sanidhya
+\end{lstlisting}
+
+\paragraph{Start-up files.} \cmd|~/.bashrc| runs every time an interactive Bash starts; put aliases,
+\cmd|export PATH=...| and prompt settings there. \cmd|/etc/bash.bashrc| is the system-wide version that
+runs for every user before \cmd|~/.bashrc|.
+
+\paragraph{Aliases.} \cmd|alias ll='ls -lh'| defines a shortcut for the current shell; put it in \cmd|~/.bashrc|
+to keep it. \cmd|alias| lists them and \cmd|unalias ll| removes one. Aliases are expanded before globbing, so
+\cmd|ll *.txt| works as expected.
+
+\paragraph{Subshells.} \cmd|( cmd1; cmd2 )| runs the commands in a child shell, so a \cmd|cd| or variable
+assignment inside does not affect the parent.
+
+\section{Summary}
+\begin{itemize}
+\item Before running a command, the shell expands braces, \cmd|~|, variables and \cmd|$( )|, splits words, expands
+      globs and removes quotes. The command only sees the final argument list.
+\item Double quotes keep variables but stop splitting and globbing; single quotes keep everything literal.
+      Quote variables and patterns by default.
+\item Every process has stdin (0), stdout (1) and stderr (2). Redirect with \cmd|< > >> 2> &>|, connect with \cmd!|!,
+      and discard with \cmd|/dev/null|.
+\item Pipes carry data to stdin; \cmd|$( )| pastes output into arguments; \cmd|xargs| converts one into the other.
+\item Exit status 0 is success; \cmd|$?| holds the last one; \cmd|&&| and \cmd!||! chain on it.
+\item Plain variables belong to one shell; \cmd|export| passes them to child processes; \cmd|~/.bashrc| sets them up at start.
+\end{itemize}

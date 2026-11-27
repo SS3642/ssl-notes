@@ -1,0 +1,220 @@
+\chapter{NumPy}
+
+\begin{keyidea}
+A NumPy array is one block of memory holding elements of \textbf{one dtype}, plus a \emph{shape} and
+\emph{strides} that say how to walk it. Two consequences drive everything: operations run element-wise in
+compiled code (fast, no Python loops), and many operations return \textbf{views} that share the same memory.
+The long, runnable version is \cmd|notebooks/02_numpy.ipynb|.
+\end{keyidea}
+
+\section{Creating arrays}
+\begin{longtable}{@{}P{5.47cm}P{9.61cm}@{}}
+\toprule
+\cmd|np.array([1, 2, 3])| & From a list or tuple. All elements are converted to one common dtype. \\
+\cmd|np.array(x, dtype="i4")| & Choose the dtype: \cmd|i4| is 32-bit int; also \cmd|float|, \cmd|complex|, \cmd|bool|, \cmd|str| (\cmd|<U20| means Unicode, max 20 chars). Booleans convert to 1 and 0. \\
+\cmd|np.array([1, 2, 3, 4], ndmin=5)| & Force at least 5 dimensions: shape \cmd|(1, 1, 1, 1, 4)|. \\
+\cmd|np.zeros((2, 3))|, \cmd|np.ones((3, 4))| & Filled arrays. The shape is a \textbf{tuple}. \\
+\cmd|np.full((2, 2), 7)|, \cmd|np.empty(3)| & Constant fill; uninitialised. \\
+\cmd|np.eye(3, 5)| & Identity-like 3$\times$5 (arguments, not a tuple). \\
+\cmd|np.arange(10, 20, 2)| & \cmd|[10 12 14 16 18]|: stop excluded, like \cmd|range|. \\
+\cmd|np.linspace(10, 20, 5)| & 5 evenly spaced numbers, \textbf{both ends included}. \\
+\cmd|np.diag([1, 2, 3, 4])| & 1-D input: a 2-D diagonal matrix. 2-D input: returns its diagonal. \\
+\cmd|np.loadtxt("1.csv", delimiter=",")| & Text or CSV file into an array (one value per line gives a 1-D array). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Attributes}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|a.ndim| & Number of dimensions (axes). \\
+\cmd|a.shape| & Tuple of sizes, one per axis. \\
+\cmd|a.size| & Total number of elements. \\
+\cmd|a.dtype| & Element type. \\
+\cmd|a.astype(float)| & Converted \textbf{copy}. \\
+\bottomrule
+\end{longtable}
+
+\section{Random numbers}
+\begin{lstlisting}[language=Python]
+np.random.seed(42)                         # same numbers on every computer
+np.random.rand(3, 2)                       # 3x2 uniform floats in [0, 1)
+np.random.randn(1000)                      # standard normal
+np.random.randint(50, size=(3, 5))         # ints in [0, 50)
+np.random.choice([10, 20, 30, 40, 50], size=(3, 3))
+
+rng = np.random.default_rng(42)            # the modern API: prefer this in new code
+rng.random((3, 2)); rng.integers(0, 50, size=(3, 5)); rng.normal(0, 1, 1000)
+\end{lstlisting}
+
+\section{Indexing and slicing}
+\begin{longtable}{@{}P{3.96cm}P{11.12cm}@{}}
+\toprule
+\cmd|a[1, 2]| & One element of a 2-D array (same as \cmd|a[1][2]| but faster). \\
+\cmd|a[0:2, 1:4]| & Rows 0 and 1, columns 1, 2, 3. \\
+\cmd|a[:, 1]| & Column 1 as a \textbf{1-D} array, shape \cmd|(n,)|. \\
+\cmd|a[:, 1:2]| & Column 1 as a \textbf{2-D} array, shape \cmd|(n, 1)|. \\
+\cmd|a[..., 2]| & Ellipsis: all leading axes. For 3-D, same as \cmd|a[:, :, 2]|. \\
+\cmd|for x in a| & Iterates over the first axis: rows of a 2-D array, 2-D blocks of a 3-D array. \\
+\cmd|np.ndenumerate(a)| & Yields \cmd|(index_tuple, value)| for every element. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Boolean and fancy indexing}
+\begin{lstlisting}[language=Python]
+a > 3                 # boolean mask, same shape as a
+a[a > 3]              # selected elements, always a FLAT 1-D array
+a[(a > 3) & (a < 8)]  # combine masks with & | ~ and parentheses (not and/or)
+m2[[0, 2]]            # rows 0 and 2 of a 2-D array (a list of indices)
+m2[[0, 2], [1, 0]]    # elements (0,1) and (2,0): indices are paired up
+\end{lstlisting}
+
+\begin{imp}[Shape of fancy indexing]
+The result has the shape of the \emph{index array} followed by the remaining axes. If \cmd|arr| is $5\times2$ and
+\cmd|idx| is a $3\times3$ integer array, \cmd|arr[idx]| picks rows and has shape \cmd|(3, 3, 2)|.
+\end{imp}
+
+\subsection{np.where}
+\begin{lstlisting}[language=Python]
+np.where(x < 5)                    # tuple of index arrays: (row_indices, col_indices) for 2-D
+np.where(arr > 10, arr, -arr)      # element-wise if/else: keep if > 10, else negate
+r, c = np.indices(m.shape)         # row-index and column-index grids
+np.where(r >= c, m, 0)             # keep the lower triangle (same as np.tril(m))
+\end{lstlisting}
+
+\section{Views and copies}
+\begin{longtable}{@{}P{4.94cm}P{2.20cm}P{7.51cm}@{}}
+\toprule
+\textbf{Operation} & \textbf{Returns} & \textbf{Notes} \\ \midrule
+Basic slicing \cmd|a[1:4, :]| & view & Writing to it changes \cmd|a|. \\
+\cmd|a.view()|, \cmd|reshape|, \cmd|.T|, \cmd|ravel()| & view & \cmd|ravel| copies only if it must. \\
+\cmd|a[[0, 2]]|, \cmd|a[mask]| & copy & Fancy and boolean indexing always copy. \\
+\cmd|a.copy()|, \cmd|flatten()|, \cmd|astype()| & copy & Independent memory. \\
+\cmd|b = a| & same object & Not even a view: just another name. \\
+\bottomrule
+\end{longtable}
+
+\begin{itemize}
+\item \cmd|c.base is None| means \cmd|c| owns its memory (a copy). A view's \cmd|base| is the array it looks into.
+      Use \cmd|is None|, not \cmd|== None| (which compares element-wise).
+\item \cmd|a.flags.owndata| answers the same question; \cmd|np.shares_memory(a, b)| checks overlap.
+\end{itemize}
+
+\begin{fixnote}[Why \texttt{z.base} is not None]
+\cmd|z = np.array([1, 2, 3, 4, 5], ndmin=5)| has \cmd|z.base| equal to \cmd|[1 2 3 4 5]|: NumPy first builds the
+1-D array, then returns a 5-D \emph{view} of it. So \cmd|z.flags.owndata| is \cmd|False|.
+\end{fixnote}
+
+\section{Changing shape}
+\begin{longtable}{@{}P{4.90cm}P{10.18cm}@{}}
+\toprule
+\cmd|a.reshape(3, 3)| & New shape, same data (view). The element count must match. \\
+\cmd|a.reshape(-1, 3)| & \cmd|-1| means ``work this axis out''. \\
+\cmd|a.resize((5, 5))| & \textbf{In place}; pads with zeros. Only on arrays that own their data (fails on a view). \\
+\cmd|np.resize(a, (3, 5))| & Returns a copy, filling by \emph{repeating} \cmd|a|. \\
+\cmd|a.flatten()| / \cmd|a.ravel()| & 1-D copy / 1-D view when possible. \\
+\cmd|a.T|, \cmd|a.transpose(0, 2, 1)| & Reverse all axes / reorder axes (here swap 1 and 2). \\
+\cmd|np.expand_dims(a, axis=0)| & Insert a size-1 axis; same as \cmd|a[None, :, :]| or \cmd|a[np.newaxis]|. \\
+\cmd|np.squeeze(a)| & Remove all size-1 axes. \\
+\bottomrule
+\end{longtable}
+
+\section{Broadcasting}
+\begin{keyidea}
+Broadcasting lets arrays of different shapes combine element-wise without copying. Compare the shapes
+\textbf{from the right}. Two axis sizes are compatible if they are \textbf{equal} or \textbf{one of them is 1}.
+A missing leading axis counts as 1. Each size-1 axis is stretched to match the other.
+\end{keyidea}
+
+\begin{longtable}{@{}P{3.03cm}P{3.03cm}P{3.03cm}P{5.15cm}@{}}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{Result} & \textbf{Why} \\ \midrule
+\cmd|(4, 3)| & \cmd|(3,)| & \cmd|(4, 3)| & B becomes \cmd|(1, 3)|, stretched over 4 rows \\
+\cmd|(4, 1)| & \cmd|(1, 4)| & \cmd|(4, 4)| & both stretch: an outer operation \\
+\cmd|(4, 1)| & \cmd|(4,)| & \cmd|(4, 4)| & \cmd|(4,)| is \cmd|(1, 4)|: often a surprise \\
+\cmd|(2, 3, 4)| & \cmd|(3, 1)| & \cmd|(2, 3, 4)| & \\
+\cmd|(4, 3)| & \cmd|(4,)| & error & 3 vs 4 on the last axis \\
+\bottomrule
+\end{longtable}
+
+\begin{center}
+\begin{tikzpicture}[font=\ttfamily\small,c/.style={draw=accent,minimum size=6mm,inner sep=0pt},g/.style={draw=accent!40,text=cmt,minimum size=6mm,inner sep=0pt}]
+\foreach \i in {1,...,4} { \node[c,fill=accentlight] at (0,-0.6*\i) {\i}; \foreach \j in {1,2,3} \node[g] at (0.6*\j,-0.6*\i) {\i}; }
+\node at (3,-1.5) {\Large +};
+\foreach \j/\v in {0/1,1/4,2/5,3/6} { \node[c,fill=fixlight] at (3.8+0.6*\j,-0.6) {\v}; \foreach \i in {2,3,4} \node[g] at (3.8+0.6*\j,-0.6*\i) {\v}; }
+\node at (6.6,-1.5) {\Large =};
+\foreach \i in {1,...,4} \foreach \j/\v in {0/1,1/4,2/5,3/6} { \pgfmathtruncatemacro{\s}{\i+\v} \node[c] at (7.4+0.6*\j,-0.6*\i) {\s}; }
+\node[font=\rmfamily\scriptsize] at (0.9,-3.1) {column (4,1)};
+\node[font=\rmfamily\scriptsize] at (4.7,-3.1) {row (1,4)};
+\node[font=\rmfamily\scriptsize] at (8.3,-3.1) {result (4,4)};
+\end{tikzpicture}
+\end{center}
+The grey numbers are the virtual copies made by stretching; no memory is actually copied.
+
+\begin{lstlisting}[language=Python]
+col = np.array([1, 2, 3, 4]).reshape(4, 1)
+row = np.array([1, 4, 5, 6])
+col + row                       # 4x4 table, as drawn above
+X - X.mean(axis=0)              # centre every column of a (n, d) matrix
+X / X.sum(axis=1, keepdims=True)   # normalise each row: keepdims keeps shape (n, 1)
+\end{lstlisting}
+
+\begin{pitfall}
+\cmd|X / X.sum(axis=1)| without \cmd|keepdims| has shape \cmd|(n,)|, which broadcasts as \cmd|(1, n)|: it divides
+\emph{columns} by row sums. It silently works when the matrix is square, and errors otherwise.
+\end{pitfall}
+
+\section{Arithmetic, universal functions and statistics}
+All of \cmd|a + b|, \cmd|a * b|, \cmd|a * 2|, \cmd|a ** 2|, \cmd|np.e ** a|, \cmd|a == b| are element-wise.
+\cmd|np.sqrt|, \cmd|np.exp|, \cmd|np.log|, \cmd|np.sin|, \cmd|np.abs| are \emph{ufuncs}: element-wise functions.
+
+\begin{longtable}{@{}P{5.65cm}P{9.42cm}@{}}
+\toprule
+\cmd|np.sum, mean, median, std, var| & Statistics. \\
+\cmd|np.min, max, argmin, argmax, prod| & Extremes, their positions, product. \\
+\cmd|np.any, np.all| & Is any / every element true. \\
+\cmd|np.cumsum, np.diff| & Running totals; consecutive differences. \\
+\cmd|np.sort(a)| & Sorted copy; a 2-D array is sorted along the last axis (each row). \\
+\cmd|np.unique(a, return_counts=True)| & Distinct values and how often each occurs. \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[The axis argument]
+\cmd|axis=0| collapses the rows: one result \textbf{per column}. \cmd|axis=1| collapses the columns: one result
+\textbf{per row}. \cmd|np.median(a, axis=0)| is the median of each column. \cmd|keepdims=True| keeps the
+collapsed axis with size 1 so the result broadcasts back against \cmd|a|.
+\end{imp}
+
+\section{Linear algebra}
+\begin{lstlisting}[language=Python]
+A @ B                 # matrix product (same as np.dot(A, B) for 2-D); A * B is element-wise!
+np.linalg.inv(A); np.linalg.det(A); np.linalg.solve(A, b); np.linalg.eig(A); np.linalg.norm(v)
+np.polyfit(x, y, 1)   # least-squares line: returns [slope, intercept]
+\end{lstlisting}
+
+\section{Joining and splitting}
+\begin{longtable}{@{}P{5.65cm}P{9.42cm}@{}}
+\toprule
+\cmd|np.concatenate((a, b))| & Join along an \textbf{existing} axis (default 0). No new dimension. \\
+\cmd|np.concatenate((a, b), axis=1)| & Side by side for 2-D. \\
+\cmd|np.stack((a, b), axis=0)| & Join along a \textbf{new} axis: two $(2,3)$ arrays give $(2,2,3)$. With \cmd|axis=1|: $(2,2,3)$ ordered by row; \cmd|axis=2|: $(2,3,2)$. \\
+\cmd|np.vstack|, \cmd|np.hstack| & Shortcuts for vertical / horizontal joining. \\
+\cmd|np.split(a, 3)| & Three \textbf{equal} parts; error if impossible. Returns a Python list of arrays. \\
+\cmd|np.array_split(a, 4)| & Allows unequal parts (the first ones get the extra elements). \\
+\cmd|np.split(m, 2, axis=1)| & Split a 2-D array by columns. \\
+\bottomrule
+\end{longtable}
+
+\section{Summary}
+\begin{itemize}
+\item An array has one dtype, a shape and strides; element-wise operations run in compiled code, so replace
+      Python loops with whole-array expressions.
+\item Basic slices and \cmd|reshape|/\cmd|.T|/\cmd|ravel| return \textbf{views}; fancy and boolean indexing,
+      \cmd|copy()|, \cmd|flatten()| and \cmd|astype()| return \textbf{copies}.
+\item Masks (\cmd|a[a > 3]|, \cmd|np.where|) select and transform conditionally; fancy indexing results take the
+      shape of the index array.
+\item \cmd|axis=k| collapses axis $k$; \cmd|keepdims=True| keeps it as size 1 so the result broadcasts back.
+\item Broadcasting compares shapes from the right; sizes must match or be 1. \cmd|[:, None]| and \cmd|[None, :]|
+      turn vectors into columns and rows for outer operations.
+\item Use \cmd|@| for matrix products, \cmd|np.linalg| for solving and inverting, \cmd|concatenate| versus
+      \cmd|stack| for joining, and \cmd|np.random.default_rng| for random numbers.
+\end{itemize}

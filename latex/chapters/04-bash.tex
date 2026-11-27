@@ -1,0 +1,370 @@
+\chapter{Bash Scripting}
+
+\begin{keyidea}
+Bash variables are \textbf{strings}. Arithmetic happens only inside \cmd|$(( ))|, \cmd|(( ))|, \cmd|let|
+or a \cmd|declare -i| variable. The rule to remember: for every maths operation, use \cmd|$(( ))|.
+\end{keyidea}
+
+\section{Running a script}
+\begin{lstlisting}[language=bash]
+#!/bin/bash
+# demo.sh: the first line (shebang / hash-bang) names the interpreter
+echo "Hello from $0"
+\end{lstlisting}
+
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|chmod +x demo.sh; ./demo.sh| & Make it executable, then run it. The kernel reads the shebang and runs \cmd|/bin/bash demo.sh|. \\
+\cmd|bash demo.sh| & Run it with bash explicitly (no \cmd|+x| needed, shebang ignored). \\
+\cmd|bash < demo.sh| & Feed the script as stdin. \\
+\cmd|source demo.sh| or \cmd|. demo.sh| & Run in the \emph{current} shell, so its variables and \cmd|cd| persist. \\
+\bottomrule
+\end{longtable}
+
+\section{Printing}
+\begin{lstlisting}[language=bash]
+echo "Line1\nLine2"                       # Line1\nLine2   (no interpretation)
+echo -e "Line1\nLine2"                    # two lines
+echo -e "\e[32mSuccess: Task done!\e[0m"  # \e[32m = green, \e[0m = reset formatting
+printf "hello %s\n" "world"
+printf "Number: %d\nFloat: %.2f\n" 10 3.1415   # Float: 3.14
+printf "%s\n" a b c                       # the format is reused for every argument
+\end{lstlisting}
+
+\cmd|printf| does not add a newline automatically and is more portable than \cmd|echo -e|.
+
+\section{Variables}
+\begin{itemize}
+\item No declaration and no types: \cmd|age="20"|. \textbf{No spaces around \cmd|=|}: \cmd|age = 20| runs a command named \cmd|age|.
+\item Read with \cmd|$age| or \cmd|${age}|. Braces are needed when text follows: \cmd|"${age}yrs"|.
+\item Command substitution: \cmd|today=$(date)| or the older \cmd|today=`date`|.
+\item Escape special characters to use them literally: \cmd|price="\$10"|.
+\item Single quotes keep everything literal; double quotes allow \cmd|$|, \cmd|`| and \cmd|\|.
+\end{itemize}
+
+\begin{lstlisting}[language=bash]
+myVar="Hello \!"
+echo $myVar          # Hello \!   (the shell expands the variable; echo does not unescape)
+x=$(wc -l < file1)   # without the $( ) this is a syntax error
+x=$(seq 1 3); echo $x     # 1 2 3   (unquoted: newlines become spaces)
+echo "$x"                 # three lines
+\end{lstlisting}
+
+\section{Arithmetic}
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|$(( a + b ))| & Expands to the value. Inside, \cmd|$| is optional: \cmd|$((a+b))|. Integer only: \cmd|$((7/2))| is \cmd|3|. \\
+\cmd|(( x += 2 ))| & Evaluates for side effects; returns exit status 0 if the result is non-zero. Used in \cmd|if| and \cmd|while|. \\
+\cmd|let "a = a + 1"| & Older form of the same thing. \\
+\cmd|declare -i num=5| & Integer attribute: later \cmd|num=num+1| is evaluated arithmetically. \\
+\cmd!echo "scale=2; 5/2" | bc -l! & Floating point via \cmd|bc|: prints \cmd|2.50|. \\
+\cmd!echo "5>2" | bc! & Comparisons in bc print \cmd|1| (true) or \cmd|0|. \\
+\bottomrule
+\end{longtable}
+
+\begin{pitfall}[String concatenation instead of addition]
+\cmd|count=1; count=$count+1; echo $count| prints \cmd|1+1|. Use \cmd|count=$((count+1))|, \cmd|((count++))| or \cmd|let count=count+1|.
+\end{pitfall}
+
+\section{Operators and tests}
+\begin{longtable}{@{}P{3.02cm}P{12.06cm}@{}}
+\toprule
+\textbf{Kind} & \textbf{Operators} \\ \midrule
+Arithmetic & \cmd|+ - * / % **| (inside \cmd|$(( ))|) \\
+Integer compare & \cmd|-eq -ne -gt -lt -ge -le| inside \cmd|[ ]| or \cmd|[[ ]]|; or \cmd|== != > < >= <=| inside \cmd|(( ))| \\
+String compare & \cmd|= == !=| ; \cmd|<| \cmd|>| (lexicographic, inside \cmd|[[ ]]|) ; \cmd|-z "$s"| empty ; \cmd|-n "$s"| not empty \\
+Logical & \cmd+&& || !+ \\
+File tests & \cmd|-e| exists, \cmd|-f| regular file, \cmd|-d| directory, \cmd|-s| non-empty, \cmd|-r| readable, \cmd|-w| writable, \cmd|-x| executable \\
+Bitwise & \cmd+& | ^ ~ << >>+ (inside \cmd|$(( ))|) \\
+Assignment & \cmd|= += -= *= /= %=| (inside \cmd|(( ))|) \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{[ ]} versus \texttt{[[ ]]} versus \texttt{(( ))}}
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|[ ... ]| & The POSIX \cmd|test| command. Spaces after \cmd|[| and before \cmd|]| are mandatory. Quote variables: \cmd|[ "$x" = "y" ]|. \\
+\cmd|[[ ... ]]| & Bash keyword. No word splitting inside, supports \cmd|&&|, \cmd!||!, pattern matching \cmd|==  *.txt| and regex \cmd|=~|. Prefer it in Bash. \\
+\cmd|(( ... ))| & Arithmetic only: \cmd|$| is optional and \cmd|== != > <| work on numbers. Strings are not compared here. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Regex matching with \texttt{=\textasciitilde}}
+\begin{lstlisting}[language=bash]
+name="abc123"
+if [[ "$name" =~ ([a-z]+)([0-9]{3}) ]]; then     # ERE, do NOT quote the regex
+    echo "${BASH_REMATCH[0]}"   # abc123  (whole match)
+    echo "${BASH_REMATCH[1]}"   # abc     (group 1)
+    echo "${BASH_REMATCH[2]}"   # 123     (group 2)
+fi
+\end{lstlisting}
+
+\section{Conditionals}
+\begin{lstlisting}[language=bash]
+if [[ $x -gt 5 ]]; then
+    echo "$x is greater than 5"
+elif (( x == 5 )); then
+    echo "equal"
+else
+    echo "smaller"
+fi
+
+[[ $a -eq $b ]] && echo "same" || echo "different"   # "ternary" style
+
+if grep -q "ERROR" log.txt && [[ -s log.txt ]]; then echo "bad log"; fi   # a command as a condition
+if ls missing_dir &> /dev/null; then echo yes; else echo no; fi            # silence the error message
+\end{lstlisting}
+
+\begin{fixnote}
+\cmd|if| tests the \emph{exit status} of any command, so \cmd|if command1 && command2; then| is valid. \cmd|[[ ]]|
+and \cmd|(( ))| are just commands that return 0 or 1. The \cmd!a && b || c! shortcut is not a true ternary:
+if \cmd|b| fails, \cmd|c| also runs.
+\end{fixnote}
+
+\section{Loops}
+\begin{lstlisting}[language=bash]
+for i in {1..5}; do echo "$i"; done            # brace range
+for i in $(seq 1 2 9); do echo "$i"; done      # 1 3 5 7 9
+for ((i = 0; i < n; i++)); do echo "$i"; done  # C style
+for f in *.txt; do wc -l "$f"; done            # over files (glob)
+for color in Red Green Blue; do echo "$color"; done
+
+count=1
+while (( count <= 5 )); do echo "$count"; ((count++)); done
+until [[ $count -le 0 ]]; do ((count--)); done  # runs until the condition becomes true
+
+word="hello"
+while [[ $word != "" ]]; do
+    echo "$word"
+    word=${word:1}            # drop the first character
+done
+\end{lstlisting}
+\cmd|break| and \cmd|continue| work as in C++.
+
+\begin{imp}[Quotes decide the number of iterations]
+\cmd|for i in "hello world"| runs once; \cmd|for i in hello world| runs twice.
+\end{imp}
+
+\section{case: matching one value against patterns}
+\begin{lstlisting}[language=bash]
+case "$1" in
+    *.c|*.h)  echo "C source"   ;;      # patterns are globs; | separates alternatives
+    [0-9]*)   echo "starts with a digit" ;;
+    -h|--help) echo "usage: $0 FILE"; exit 0 ;;
+    *)        echo "something else" ;;  # default branch
+esac
+\end{lstlisting}
+\cmd|case| is cleaner than a chain of \cmd|elif| when one value is compared with several patterns, for example
+when parsing command-line options. Each branch ends with \cmd|;;|.
+
+\section{Special variables}
+\begin{longtable}{@{}P{1.88cm}P{13.19cm}@{}}
+\toprule
+\cmd|$0| & Name of the script. \\
+\cmd|$1|, \cmd|$2|, \ldots & Positional arguments (\cmd|${10}| needs braces). \\
+\cmd|$#| & Number of arguments (not counting \cmd|$0|). \\
+\cmd|$@| & All arguments. \cmd|"$@"| keeps each argument as a separate word: the correct way to forward arguments. \\
+\cmd|$*| & All arguments. \cmd|"$*"| joins them into a single string. \\
+\cmd|$?| & Exit status of the last command. \\
+\cmd|$$| & PID of the current shell. \\
+\cmd|$!| & PID of the last background job. \\
+\cmd|$_| & Last argument of the previous command. \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[\texttt{"\$@"}, \texttt{\$@}, \texttt{\$*}, \texttt{"\$*"}]
+Called as \cmd|./s.sh "apple pie" "banana shake"|:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Loop} & \textbf{Iterations} & \textbf{Words} \\ \midrule
+\cmd|for i in "$@"| & 2 & \cmd|apple pie|, \cmd|banana shake| \\
+\cmd|for i in $@| & 4 & \cmd|apple|, \cmd|pie|, \cmd|banana|, \cmd|shake| \\
+\cmd|for i in $*| & 4 & same as above \\
+\cmd|for i in "$*"| & 1 & \cmd|apple pie banana shake| \\
+\bottomrule
+\end{tabular}
+\end{center}
+For \cmd|abc "de f" ghi|: \cmd|"$@"| gives \cmd|abc|, \cmd|de f|, \cmd|ghi|, while \cmd|$*| gives \cmd|abc de f ghi| split into four words.
+\end{imp}
+
+\section{Functions}
+\begin{lstlisting}[language=bash]
+get_name() {               # or: function get_name { ... }
+    echo "John Doe $1"     # parameters are not declared; use $1, $2, $#, $@
+}
+get_name "Gemini"          # call like a command: no parentheses, no commas
+
+calculate_area() {
+    local length=$1        # local: otherwise every variable is GLOBAL
+    local width=$2
+    local area=$(( length * width ))
+    echo "$area"           # "return" a value by printing it
+}
+my_area=$(calculate_area 5 10)   # capture the printed value
+echo "$my_area"                   # 50
+
+check() { [[ -f "$1" ]] && return 0 || return 1; }
+check notes.txt
+if [[ $? -eq 0 ]]; then echo "exists"; fi
+\end{lstlisting}
+
+\begin{longtable}{@{}P{2.83cm}P{12.25cm}@{}}
+\toprule
+\cmd|return N| & Ends the function with exit status \cmd|N| (0 to 255). It is a status, not a value. \\
+\cmd|exit N| & Ends the \emph{whole script} with status \cmd|N|. \\
+\cmd|local x| & Variable visible only inside the function and functions it calls. Essential in recursion. \\
+\cmd|f > out.txt| & Redirect everything a function prints, like any command. \\
+\bottomrule
+\end{longtable}
+
+\section{Reading input and files}
+\begin{longtable}{@{}P{2.83cm}P{12.25cm}@{}}
+\toprule
+\cmd|read x| & Read one line from stdin into \cmd|x|. \\
+\cmd|read -r| & Do not treat backslash as an escape character (always use it). \\
+\cmd|read -s| & Silent: do not echo (for passwords). \\
+\cmd|read -p "Name: " n| & Show a prompt first. \\
+\cmd|read -a arr| & Split the line into an array. \\
+\bottomrule
+\end{longtable}
+
+Ways to print a file's contents in a script (recall \cmd|echo| ignores stdin):
+\begin{lstlisting}[language=bash]
+echo $(< hi.sh)            # M1: prints it, but newlines collapse to spaces
+echo "$(cat file.txt)"     # M2: quoted, newlines kept
+
+file="my notes.txt"        # M3: line by line, the most flexible
+if [[ -f "$file" ]]; then
+    while IFS= read -r line; do
+        echo "$line"
+    done < "$file"
+else
+    echo "File not found"
+fi
+\end{lstlisting}
+
+\paragraph{CSV with \texttt{IFS}.} \cmd|read| takes one line and \cmd|IFS| cuts it into fields. If there are more
+fields than variables, the \textbf{last variable receives the rest}.
+\begin{lstlisting}[language=bash]
+while IFS="," read -r name roll dept cpi; do
+    echo "$name has CPI $cpi"
+done < students.csv
+
+echo "a,b,c,d,e" | while IFS="," read -r p q r s; do echo "$s"; done   # d,e
+\end{lstlisting}
+
+\paragraph{Writing files.}
+\begin{lstlisting}[language=bash]
+cat << EOF > "$file"
+First line
+Second line, variables like $USER expand here
+EOF
+echo "one more line" >> "$file"
+printf "%s,%s\n" "$a" "$b" >> out.csv
+\end{lstlisting}
+
+\section{Arrays}
+\subsection{Indexed arrays}
+\begin{longtable}{@{}P{5.09cm}P{9.99cm}@{}}
+\toprule
+\cmd|fruits=("Apple" "Banana" "Cherry")| & Declare. \cmd|local -a fruits| inside a function. \\
+\cmd|${fruits[1]}| & One element (0-based). Plain \cmd|$fruits| gives only element 0. \\
+\cmd|"${fruits[@]}"| & All elements, each as a separate word. \\
+\cmd|${#fruits[@]}| & Number of elements. \\
+\cmd|${!fruits[@]}| & The indices that are set. \\
+\cmd|fruits[3]="Orange"| & Add or modify. \\
+\cmd|unset 'fruits[1]'| & Remove one element (indices do not shift). \\
+\cmd|fruits+=("Kiwi" "Fig")| & Append. \\
+\cmd|fruits=("Mango" "${fruits[@]}")| & Prepend. \\
+\cmd|${fruits[@]:1:2}| & Slice: 2 elements starting at index 1. \\
+\cmd|files=($(ls))| & Array from command output (splits on whitespace). \\
+\cmd|arr=($str)| & Array from the words of a string. \\
+\cmd|read -r -a arr <<< "a b c"| & Array from a string via a here-string. \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Bash arrays are sparse (``hollow'')]
+After \cmd|arr[0]=x; arr[5]=y|, indices 1 to 4 do not exist and \cmd|${#arr[@]}| is \cmd|2|, not 6.
+\end{imp}
+
+\subsection{Associative arrays (dictionaries)}
+\begin{lstlisting}[language=bash]
+declare -A capitals              # declare -A is REQUIRED
+capitals["France"]="Paris"
+capitals["Japan"]="Tokyo"
+echo "${capitals["Japan"]}"      # Tokyo
+echo "${!capitals[@]}"           # all keys    (order is not guaranteed)
+echo "${capitals[@]}"            # all values
+unset 'capitals["France"]'
+for k in "${!capitals[@]}"; do echo "$k -> ${capitals[$k]}"; done
+\end{lstlisting}
+
+\section{String manipulation (parameter expansion)}
+\begin{longtable}{@{}P{3.58cm}P{11.50cm}@{}}
+\toprule
+\cmd|${#s}| & Length. \\
+\cmd|${s:0:7}| & Substring: 7 characters from index 0. \cmd|${s:i:1}| is the $i$-th character. \\
+\cmd|${s: -5}| & Last 5 characters (the space before \cmd|-| is required). \\
+\cmd|${s/old/new}| & Replace the first match. \cmd|${s//old/new}| replaces all. \\
+\cmd|${s#pat}| & Remove the \textbf{shortest} match of glob \cmd|pat| from the \textbf{start}. \\
+\cmd|${s##pat}| & Remove the \textbf{longest} match from the start. \\
+\cmd|${s%pat}| & Remove the shortest match from the \textbf{end}. \\
+\cmd|${s%%pat}| & Remove the longest match from the end. \\
+\cmd|${s:-default}| & Use \cmd|default| if \cmd|s| is unset or empty. \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Nice trick: extension, base name, directory]
+\begin{lstlisting}[language=bash,backgroundcolor=\color{implight}]
+v=a/b/c/archive.tar.gz
+echo ${v#*/}     # b/c/archive.tar.gz   strip up to the first /
+echo ${v##*/}    # archive.tar.gz       strip up to the last /   (basename)
+echo ${v%.*}     # a/b/c/archive.tar    strip the last extension
+echo ${v%%.*}    # a/b/c/archive        strip all extensions
+echo ${v##*.}    # gz                   the extension
+echo ${v%/*}     # a/b/c                the directory (dirname)
+\end{lstlisting}
+\end{imp}
+
+\section{Writing robust scripts}
+\begin{longtable}{@{}P{4.39cm}P{10.68cm}@{}}
+\toprule
+\cmd|set -e| & Exit as soon as any command fails (instead of carrying on with bad data). \\
+\cmd|set -u| & Treat use of an unset variable as an error (catches typos like \cmd|$fiel|). \\
+\cmd|set -o pipefail| & A pipeline fails if \emph{any} stage fails, not only the last one. \\
+\cmd|set -x| & Print each command before running it: the quickest way to debug a script. \\
+\cmd|bash -n script.sh| & Check syntax without running. \\
+\cmd|shellcheck script.sh| & A linter that finds quoting and logic mistakes (install separately). \\
+\bottomrule
+\end{longtable}
+A common first line after the shebang is \cmd|set -euo pipefail|.
+
+\section{A complete example}
+\begin{lstlisting}[language=bash]
+#!/bin/bash
+# usage: ./report.sh file1.csv file2.csv ...
+if [[ $# -eq 0 ]]; then
+    echo "usage: $0 FILE..." >&2       # errors go to stderr
+    exit 1
+fi
+total=0
+for f in "$@"; do
+    if [[ ! -f "$f" ]]; then echo "skip $f" >&2; continue; fi
+    n=$(wc -l < "$f")
+    printf "%-20s %5d\n" "${f##*/}" "$n"
+    (( total += n ))
+done
+echo "TOTAL: $total"
+\end{lstlisting}
+
+\section{Summary}
+\begin{itemize}
+\item A script is a file of commands with a \cmd|#!/bin/bash| shebang; make it executable with \cmd|chmod +x|.
+\item Variables are untyped strings: \cmd|x=5| (no spaces), read with \cmd|"$x"|. Arithmetic needs \cmd|$(( ))|, \cmd|(( ))| or \cmd|let|; floats need \cmd|bc|.
+\item Tests: \cmd|[[ ]]| for strings, files and regex (\cmd|=~|), \cmd|(( ))| for numbers. \cmd|if|, \cmd|case|, \cmd|for|, \cmd|while|, \cmd|until| work on exit statuses.
+\item \cmd|"$@"| forwards arguments safely; \cmd|$#|, \cmd|$?|, \cmd|$$| give count, last status, PID.
+\item Functions use \cmd|local| variables, print results to stdout, and \cmd|return| only a status.
+\item Read files with \cmd|while IFS= read -r line; do ...; done < file|; write with \cmd|>|, \cmd|>>| or a here-document.
+\item Indexed arrays \cmd|("a" "b")| and associative arrays (\cmd|declare -A|) hold lists and maps; \cmd|${var#pat}| and friends trim strings.
+\end{itemize}

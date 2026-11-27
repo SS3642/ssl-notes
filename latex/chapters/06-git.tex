@@ -1,0 +1,205 @@
+\chapter{Git and GitHub}
+
+\begin{keyidea}
+Git keeps your files in three places. \textbf{Working directory}: what you edit. \textbf{Staging area}
+(index): what the next commit will contain. \textbf{Repository}: the chain of commits inside \cmd|.git|.
+Most commands move changes between these three.
+\end{keyidea}
+
+\begin{center}
+\begin{tikzpicture}[font=\rmfamily\small,node distance=3.2cm,
+  st/.style={draw=accent,fill=accentlight,rounded corners,minimum width=3cm,minimum height=1cm,align=center},
+  ar/.style={-{Stealth},thick,accent}]
+\node[st] (w) {Working\\directory};
+\node[st,right=of w] (s) {Staging area\\(index)};
+\node[st,right=of s] (r) {Repository\\(commits)};
+\draw[ar] ([yshift=2mm]w.east) -- node[above]{\ttfamily git add} ([yshift=2mm]s.west);
+\draw[ar] ([yshift=2mm]s.east) -- node[above]{\ttfamily git commit} ([yshift=2mm]r.west);
+\draw[ar] ([yshift=-2mm]s.west) -- node[below]{\ttfamily restore -{}-staged} ([yshift=-2mm]w.east);
+\draw[ar] ([yshift=-2mm]r.west) -- node[below]{\ttfamily reset} ([yshift=-2mm]s.east);
+\draw[ar] (r.south) to[bend left=18] node[below]{\ttfamily git restore f / checkout} (w.south);
+\end{tikzpicture}
+\end{center}
+
+\section{Setting up}
+\begin{lstlisting}[language=bash]
+git config --global user.email "kc@gmail.com"
+git config --global user.name  "kc"
+git config --global core.editor "vim"
+git config --list                       # show every setting in effect
+git init                                # turn the current directory into a repo (creates .git)
+git help commit                         # manual page (same as man git-commit)
+\end{lstlisting}
+
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|--system| & All users of this machine. \\
+\cmd|--global| & All repositories of the current user (\cmd|~/.gitconfig|). \\
+\cmd|--local| & This repository only (\cmd|.git/config|); the default. More specific wins. \\
+\bottomrule
+\end{longtable}
+
+\paragraph{\texttt{.gitignore}.} A file listing patterns Git should not track, one per line, for example
+\cmd|*.o|, \cmd|build/|, \cmd|.env|.
+
+\paragraph{.gitignore patterns.}
+\begin{longtable}{@{}P{3.40cm}P{11.68cm}@{}}
+\toprule
+\cmd|*.o| & Every file ending in \cmd|.o|, in any directory. \\
+\cmd|build/| & The directory \cmd|build| and everything in it. \\
+\cmd|/notes.txt| & Only \cmd|notes.txt| at the repository root. \\
+\cmd|**/tmp| & \cmd|tmp| at any depth. \\
+\cmd|!keep.o| & Exception: track this one even though \cmd|*.o| is ignored. \\
+\bottomrule
+\end{longtable}
+Ignoring only affects \emph{untracked} files: a file already committed stays tracked until \cmd|git rm --cached| it.
+
+\section{Staging and committing}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|git status| & Untracked, modified and staged files. \\
+\cmd|git add file.txt| & Stage one file. \\
+\cmd|git add .| & Stage everything under the current directory: new, modified and deleted files. Respects \cmd|.gitignore|. \\
+\cmd|git add -u| & Stage modifications and deletions of \emph{tracked} files only (no new files). \\
+\cmd|git add -f hello.o| & Force-add a file that \cmd|.gitignore| excludes. \\
+\cmd|git add *| & The \emph{shell} expands \cmd|*| (no hidden files). If the list contains an ignored file, Git refuses and prints a hint to use \cmd|-f|. \\
+\cmd|git commit -m "msg"| & Commit what is staged. \\
+\cmd|git commit -am "msg"| & Stage all \emph{tracked} modified files and commit in one step (new files are not included). \\
+\cmd|git log| & History. \cmd|git log --oneline --graph --all| for a compact tree. \\
+\bottomrule
+\end{longtable}
+
+\section{Looking at versions and differences}
+\begin{longtable}{@{}P{4.90cm}P{10.18cm}@{}}
+\toprule
+\cmd|git show <id>| & A commit: message and its diff. \\
+\cmd|git show <id>:file.txt| & The file as it was in that commit. \cmd|HEAD:file1.txt| for the last commit. \\
+\cmd|git show :file.txt| & The version currently in the staging area. \\
+\cmd|git diff| & Working directory versus staging area (unstaged changes). \\
+\cmd|git diff --staged| & Staging area versus last commit (what will be committed). \\
+\cmd|git diff <id>| & Working directory versus that commit. \\
+\cmd|git diff <id1> <id2>| & Between two commits. \\
+\bottomrule
+\end{longtable}
+
+\section{Undoing things}
+\begin{longtable}{@{}P{4.90cm}P{10.18cm}@{}}
+\toprule
+\cmd|git restore file.txt| & Discard working-directory changes: restore the staged (or last committed) version. \\
+\cmd|git restore --staged file.txt| & Unstage; the working copy is untouched. \\
+\cmd|git rm --cached file.txt| & Stop tracking the file but keep it on disk (it becomes untracked). \\
+\cmd|git reset HEAD~1| & Remove the last commit and unstage its changes; the working directory keeps them (``mixed'', the default). \\
+\cmd|git reset --soft HEAD~1| & Remove the last commit but keep its changes staged. \\
+\cmd|git reset --hard HEAD~1| & Remove the last commit and throw away its changes everywhere. Destructive. \\
+\cmd|git revert <id>| & Make a \emph{new} commit that undoes \cmd|<id>|. Safe for commits already pushed. \\
+\cmd|git stash| / \cmd|git stash pop| & Put uncommitted changes aside (clean working directory) / bring them back. \\
+\cmd|git checkout <id> -- file1| & Bring one file back from an old commit (for example \cmd|git checkout 4a73d file1|). \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Reset versus revert]
+\cmd|reset| rewrites history (the commit disappears); use it only on commits you have not pushed.
+\cmd|revert| adds history; use it when others may already have the commit.
+\end{imp}
+
+\section{Removing files}
+\begin{longtable}{@{}P{3.77cm}P{11.31cm}@{}}
+\toprule
+\cmd|git rm file.txt| & Delete from the working directory \emph{and} stage the deletion. \\
+\cmd|git rm -f file.txt| & Needed when the file has staged changes that were never committed (Git protects them). \\
+\cmd|git rm --cached file.txt| & Remove from the staging area only; the file stays on disk. \\
+\cmd|rm file.txt| & Plain shell delete: only the working directory. Run \cmd|git add file.txt| (or \cmd|git rm|) to stage the deletion. \\
+\bottomrule
+\end{longtable}
+
+\begin{fixnote}
+If you \cmd|rm| a file and commit without staging the deletion, the new commit still contains the file.
+\cmd|git show <id>:file.txt| prints it, and \cmd|git restore file.txt| brings it back to disk.
+\end{fixnote}
+
+\section{Moving between commits: checkout and switch}
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|git checkout <id>| & Move HEAD to that commit (``detached HEAD''): look around, do not commit here. \\
+\cmd|git checkout master| & Back to the tip of \cmd|master|. \\
+\cmd|git checkout <branch>| / \cmd|git switch <branch>| & Go to the tip (leaf) of a branch. \\
+\cmd|git switch -c hello| / \cmd|git checkout -b hello| & Create branch \cmd|hello| and switch to it. \\
+\cmd|git branch| & List branches. \cmd|git branch -d x| deletes a merged branch; \cmd|-D| forces it. \\
+\bottomrule
+\end{longtable}
+
+\begin{pitfall}[Checkout refuses to overwrite]
+If \cmd|file| has uncommitted changes (say version 3) and you check out a commit with a different
+version, Git aborts: ``your local changes would be overwritten''. Commit or \cmd|git stash| first.
+\end{pitfall}
+
+\section{Merging}
+Git looks at the \textbf{common ancestor} of the two branches.
+\begin{itemize}
+\item If a file changed on only one side since the ancestor, Git takes that version: no conflict.
+\item If the same lines changed on both sides, it is a \textbf{merge conflict}. Git writes both versions
+      into the file between \cmd|<<<<<<<|, \cmd|=======| and \cmd|>>>>>>>| markers.
+\item Resolve by editing the file (or \cmd|git checkout --ours x.cpp| / \cmd|--theirs x.cpp| to take one
+      side completely), then \cmd|git add x.cpp| and \cmd|git commit|.
+\end{itemize}
+
+A conflicted file looks like this; keep what you want, delete the markers, then \cmd|git add| and \cmd|git commit|:
+\begin{lstlisting}[style=out]
+<<<<<<< HEAD
+print("hello from main")
+=======
+print("hello from feature")
+>>>>>>> feature
+\end{lstlisting}
+
+\section{Remotes and GitHub}
+\begin{longtable}{@{}P{4.90cm}P{10.18cm}@{}}
+\toprule
+\cmd|git clone <url>| & Copy a remote repository (sets up the remote \cmd|origin|). \\
+\cmd|git remote add origin <url>| & Connect an existing local repo to a remote. \\
+\cmd|git fetch| & Download new commits into remote-tracking branches (\cmd|origin/main|) without touching your branch. \\
+\cmd|git pull| & \cmd|git fetch| followed by \cmd|git merge|. \\
+\cmd|git push| & Upload your commits. \cmd|git push -u origin main| the first time. \\
+\bottomrule
+\end{longtable}
+
+\begin{center}
+\begin{tikzpicture}[font=\rmfamily\small,c/.style={circle,draw=accent,fill=accentlight,minimum size=6mm,inner sep=0pt},ar/.style={-{Stealth},thick}]
+\node[c] (A) {A};
+\node[c,above right=4mm and 12mm of A] (B) {B};
+\node[c,right=12mm of B] (C) {C};
+\node[c,right=12mm of C] (D) {D};
+\node[c,below right=4mm and 12mm of A] (E) {E};
+\node[c,right=12mm of E] (F) {F};
+\node[c,right=36mm of A,draw=fixcol,fill=fixlight] (M) {M};
+\path[ar] (A) edge (B) (B) edge (C) (C) edge (D) (A) edge (E) (E) edge (F);
+\path[ar,dashed,fixcol] (D) edge (M) (F) edge (M);
+\node[right=2mm of D,font=\rmfamily\scriptsize,align=left] {origin/main\\(someone pushed B, C, D)};
+\node[right=2mm of F,font=\rmfamily\scriptsize,align=left] {your main\\(local E, F)};
+\node[right=3mm of M,font=\rmfamily\scriptsize,align=left] {merge commit\\after \texttt{git pull}};
+\end{tikzpicture}
+\end{center}
+If someone pushed while you were working, your \cmd|git push| is rejected. Pull first (which creates the
+merge commit M), resolve any conflicts, then push.
+
+\section{A typical workflow}
+\begin{lstlisting}[language=bash]
+git switch main && git pull                 # start from the latest main
+git switch -c fix-parser                    # one branch per task
+# ... edit ...
+git add -p                                  # stage hunk by hunk (review what you commit)
+git commit -m "Fix off-by-one in parser"
+git push -u origin fix-parser               # then open a Pull Request on GitHub
+git switch main && git pull && git branch -d fix-parser   # after it is merged
+\end{lstlisting}
+
+\section{Summary}
+\begin{itemize}
+\item Changes move working directory $\to$ staging area (\cmd|git add|) $\to$ repository (\cmd|git commit|).
+\item Inspect with \cmd|git status|, \cmd|git log|, \cmd|git diff| (unstaged), \cmd|git diff --staged|, \cmd|git show|.
+\item Undo with \cmd|git restore| (working copy), \cmd|git restore --staged| (unstage), \cmd|git reset| (move the branch back,
+      only for unpushed work) or \cmd|git revert| (a new commit that undoes one, safe after pushing).
+\item Branches are cheap pointers: \cmd|git switch -c|; \cmd|git merge| combines them via the common ancestor and
+      stops on conflicts for you to resolve.
+\item \cmd|git fetch| downloads, \cmd|git pull| = fetch + merge, \cmd|git push| uploads; pull before you push.
+\end{itemize}

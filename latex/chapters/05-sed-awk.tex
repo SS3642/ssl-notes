@@ -1,0 +1,298 @@
+\chapter{sed and awk}
+
+\section{sed: the stream editor}
+\begin{keyidea}
+sed reads \textbf{one line at a time} into a buffer (the \emph{pattern space}), applies \textbf{all} commands to it
+in order, prints the buffer (unless \cmd|-n|), and moves to the next line. It never loads the whole file.
+\end{keyidea}
+
+Syntax: \cmd|sed [OPTIONS] 'ADDRESS COMMAND' file|. With no file it reads stdin.
+
+\subsection{Options}
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|-n| & Suppress automatic printing; only explicit \cmd|p| prints. \\
+\cmd|-i| & Edit the file in place (\cmd|-i.bak| keeps a backup). \\
+\cmd|-e| & Add a command; allows several: \cmd|sed -e 's/a/b/' -e 's/c/d/'|. \\
+\cmd|-E| & Extended regex (ERE). \\
+\cmd|-f script.sed| & Read commands from a file: \cmd|sed -f example.sed intro.txt|. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Addresses}
+\begin{longtable}{@{}P{3.02cm}P{12.06cm}@{}}
+\toprule
+\cmd|4| & Line 4 only. \\
+\cmd|2,5| & Lines 2 to 5. \\
+\cmd|2,$| & Line 2 to the end. \\
+\cmd|1~2| & Start at 1, step 2: every odd line. \cmd|0~3| is every third line. \\
+\cmd|/regex/| & Lines matching the regex. \\
+\cmd|/start/,/end/| & From a line matching \cmd|start| to the next matching \cmd|end|. \\
+\cmd|addr!| & Negate: lines \emph{not} matching the address. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Commands}
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|p| & Print. With \cmd|-n|: \cmd|sed -n '1p' f|, \cmd|sed -n '/scream/p' f|, \cmd|sed -n '2p;4p' f|. \\
+\cmd|d| & Delete: \cmd|'6d'| line 6, \cmd|'1,5d'| lines 1 to 5, \cmd|'/^$/d'| empty lines. \\
+\cmd|/ERROR/!d| & Delete every line that does \emph{not} contain ERROR (like \cmd|grep ERROR|). \\
+\cmd|s/pat/rep/flags| & Substitute. \\
+\cmd|2a tomato| & Append a line \emph{after} line 2. \\
+\cmd|2i tomato| & Insert a line \emph{before} line 2. \\
+\cmd|2c mango| & Change (replace) line 2. \\
+\cmd|5q| & Quit after line 5 (stop reading input): like \cmd|head -5|. \\
+\cmd|cmd1; cmd2| & Several commands: \cmd|sed 's/mango/aam/; s/banana/kela/' fruit|. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Substitution flags}
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|g| & All matches on the line (default is only the first). \\
+\cmd|2| (a number) & Only the 2nd match. \cmd|2g| is the 2nd and later. \\
+\cmd|p| & Print the line if a substitution was made (use with \cmd|-n|): \cmd|sed -n -E 's/.../.../p'| prints only changed lines. \\
+\cmd|I| & Case-insensitive match. \\
+\cmd|e| & (GNU) Execute the resulting line as a shell command and use its output. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Back-references and case conversion}
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|&| & The whole match. \\
+\cmd|\1| \ldots \cmd|\9| & Text captured by group 1 to 9. \\
+\cmd|\L|, \cmd|\U| & Lowercase / uppercase everything after it (until \cmd|\E|). \\
+\cmd|\l|, \cmd|\u| & Lowercase / uppercase only the next character. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ echo "Hello World" | sed 's/.*/\L&/'                   # hello world
+$ echo "hello world" | sed 's/\b./\u&/g'                 # Hello World
+$ echo "hello world" | sed -E 's/(\w+)/\U\1/'            # HELLO world
+$ echo "Welcome to the course CS-108" | sed -E 's/(\b[A-Z])/(\1)/g'
+(W)elcome to the course (C)S-108
+$ echo "Count: 5" | sed -E 's/Count: ([0-9]+)/echo $((\1+1))/e'
+6
+$ printf "a\nb\nc\n" | sed '2a tomato'                   # a b tomato c
+$ seq 1 6 | sed -n '1~2p'                                # 1 3 5
+\end{lstlisting}
+
+\subsection{Escaping and quoting in sed}
+\begin{itemize}
+\item In BRE (default), \cmd!+ ? | ( ) { }! must be escaped to be special; with \cmd|-E| they are special and
+      must be escaped to be literal (Chapter 2).
+\item A \cmd|/| inside the pattern must be escaped, or use another delimiter:
+      \cmd|sed 's/https:\/\//h/'| is the same as \cmd!sed 's|https://|h|'!.
+\item sed understands \cmd|\t| and \cmd|\n| in patterns: \cmd|sed 's/\t/ /g'| turns tabs into spaces.
+      Each line arrives \emph{without} its trailing newline, so \cmd|\n| only appears after commands such as \cmd|N| join lines.
+\item To use a Bash variable inside the script, use \textbf{double quotes}: \cmd|sed "s/$old/$new/g" f|.
+\end{itemize}
+
+\begin{fixnote}
+In GNU sed's replacement part, \cmd|(| and \cmd|)| are always literal, so the course example with
+\cmd|\(\1\)| and the version with \cmd|(\1)| print the same output. \cmd|\d| is not a digit class in sed;
+use \cmd|[0-9]|.
+\end{fixnote}
+
+\section{awk: a small language for columns}
+\begin{keyidea}
+awk splits each line (a \emph{record}) into \emph{fields} \cmd|$1|, \cmd|$2|, \ldots, then runs every
+\cmd|pattern { action }| pair whose pattern matches. Its syntax is almost C. Semicolons are needed only
+when several statements share a line.
+\end{keyidea}
+
+\begin{lstlisting}[language=awk]
+awk [OPTIONS] '
+    BEGIN     { ... }       # once, before reading input
+    condition { ... }       # for every record where condition is true
+              { ... }       # no condition: every record
+    END       { ... }       # once, after all input
+' file1 file2               # several files are processed one after another
+\end{lstlisting}
+
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|-F ";"| & Field separator. Can be a regex: \cmd|-F '[,;]+'| or \cmd|BEGIN { FS = "[,;]+" }|. \\
+\cmd|-v var=value| & Pass a Bash value into awk: \cmd|awk -v lim="$n" '$3 > lim'|. \\
+\cmd|-f script.awk| & Run a script file: \cmd|awk -f script.awk demo.txt|. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ ls | awk 'BEGIN { print "List of jpg files:" }
+            /\.jpg$/ { print }
+            END   { print "All Done!" }'
+$ awk '{ sum = sum + $1 } END { print sum }' file.txt      # column total
+$ awk -F, '$3 >= 30 { print $1, $3 }' data.csv             # filter rows
+\end{lstlisting}
+
+\subsection{Built-in variables}
+\begin{longtable}{@{}P{1.88cm}P{13.19cm}@{}}
+\toprule
+\cmd|$0| & The whole record (line). \cmd|$1|, \cmd|$2|, \ldots{} are fields; \cmd|$NF| is the last field. \\
+\cmd|NR| & Number of records read so far (across all files). \\
+\cmd|FNR| & Record number within the current file. \\
+\cmd|NF| & Number of fields in the current record. \\
+\cmd|FS| / \cmd|OFS| & Input / output field separator (default: a space; input FS ``space'' means runs of blanks). \\
+\cmd|RS| / \cmd|ORS| & Input / output record separator (default \cmd|"\n"|). \\
+\cmd|FILENAME| & Name of the current input file. \\
+\bottomrule
+\end{longtable}
+Set FS, OFS, RS, ORS in \cmd|BEGIN| so they apply from the first line.
+
+\begin{imp}[\texttt{\$1 = \$1} rebuilds the record]
+Printing an unmodified \cmd|$0| keeps the \emph{original} separators, not OFS. Assigning to any field
+(even \cmd|$1 = $1|) makes awk rebuild \cmd|$0| with OFS. You can also add fields: \cmd|$6 = "Average"|.
+\end{imp}
+\begin{lstlisting}[language=bash]
+$ echo "a b  c" | awk -v OFS="-" '{ print $0; $1 = $1; print $0 }'
+a b  c
+a-b-c
+\end{lstlisting}
+
+\subsection{print and printf}
+\begin{itemize}
+\item \cmd|print a, b| separates with OFS; \cmd|print a b| concatenates; \cmd|print| alone prints \cmd|$0|.
+\item \cmd|printf "format", v1, v2| works like C: \cmd|%s| string, \cmd|%d| integer, \cmd|%f| float, \cmd|%c| character, \cmd|%%| a percent sign. No automatic newline.
+\item \cmd|sprintf(...)| is the same but \emph{returns} the string.
+\end{itemize}
+\begin{lstlisting}[language=bash]
+$ awk 'BEGIN { printf "|%10s|%-10s|%04d|%.2f|\n", "cat", "cat", 7, 3.1415 }'
+|       cat|cat       |0007|3.14|
+\end{lstlisting}
+
+\subsection{Variables, types and operators}
+User variables need no declaration. They start as the empty string and the number 0, and are treated as
+numbers or strings depending on use.
+\begin{lstlisting}[language=bash]
+$ awk 'BEGIN { v = "hello"; w = "world"; print v + w }'   # 0  (non-numeric strings are 0)
+$ awk 'BEGIN { v = "5";     w = "4";     print v + w }'   # 9
+$ echo "100px" | awk '{ n = $1 + 0; print n }'            # 100: string -> number
+$ awk 'BEGIN { n = 404; s = n ""; x = int(9.9); print s, x }'   # 404 9
+\end{lstlisting}
+
+\begin{fixnote}[END needs input]
+Writing \cmd|awk 'BEGIN{...} END{print v+w}'| with no input file looks like it hangs: an \cmd|END| block makes awk wait
+for input on stdin, so it looks like it hangs. Put the \cmd|print| inside \cmd|BEGIN| when there is no input.
+\end{fixnote}
+
+\begin{longtable}{@{}P{3.39cm}P{11.69cm}@{}}
+\toprule
+Arithmetic & \cmd|+ - * / % ^| (\cmd|^| is power), \cmd|++ -- += -= *= /= %=| \\
+Comparison & \cmd|== != < > <= >=| \\
+Logical & \cmd+&& || !+ \\
+Regex match & \cmd|$2 ~ /^[0-9]+$/| matches, \cmd|$2 !~ /x/| does not match \\
+Ternary & \cmd|($2 >= 30) ? "Expensive" : "Cheap"| \\
+Membership & \cmd|(key in arr)| \\
+\bottomrule
+\end{longtable}
+
+\subsection{Control flow}
+\begin{lstlisting}[language=awk]
+{
+    if ($3 > 90)       grade = "A"
+    else if ($3 > 75)  grade = "B"
+    else               grade = "C"
+    for (k = 1; k <= NF; k++) total += $k
+    while (i < 5) i++
+    do { j++ } while (j < 3)
+}
+\end{lstlisting}
+\cmd|break|, \cmd|continue|, \cmd|next| (skip to the next record) and \cmd|exit| are available.
+
+\subsection{Associative arrays}
+All awk arrays are associative (indexed by strings); no size is declared.
+\begin{lstlisting}[language=awk]
+{ count[$1]++ ; sum[$1] += $2 }              # group by column 1
+END {
+    for (k in count)                          # order is NOT guaranteed
+        printf "%s\t%d\t%.2f\n", k, count[k], sum[k] / count[k]
+    if ("ram" in count) print "ram present"   # membership test, does not create
+    delete count["ram"]                       # remove one key
+}
+\end{lstlisting}
+
+\begin{pitfall}[Reading a missing key creates it]
+\cmd|x = arr["k"]| returns \cmd|""| (or 0) \emph{and inserts} \cmd|"k"| into \cmd|arr|. Test with \cmd|("k" in arr)| first.
+\end{pitfall}
+
+\subsection{Built-in functions}
+\begin{longtable}{@{}P{4.71cm}P{10.37cm}@{}}
+\toprule
+\cmd|length(s)| & Length of a string (or of \cmd|$0| with no argument). \\
+\cmd|substr(s, start, len)| & Substring, \textbf{1-based}: \cmd|substr("hello", 2, 3)| is \cmd|ell|. \\
+\cmd|index(s, t)| & 1-based position of \cmd|t| in \cmd|s|, or 0. \\
+\cmd|split(s, arr, sep)| & Split into \cmd|arr[1]|, \cmd|arr[2]|, \ldots; returns the count. \\
+\cmd|tolower(s)|, \cmd|toupper(s)| & Case conversion. \\
+\cmd|sub(/re/, "rep", s)| & Replace the first match in \cmd|s| in place (default \cmd|$0|). \\
+\cmd|gsub(/re/, "rep", s)| & Replace all matches in place; returns how many. \\
+\cmd|match(s, /re/, m)| & (gawk) Sets \cmd|RSTART|, \cmd|RLENGTH|; with a third argument, \cmd|m[0]| is the full match and \cmd|m[1]|\ldots{} the groups. \\
+\cmd|gensub(/re/, "\\2", "g", s)| & (gawk) Returns a new string; supports back-references. \\
+\cmd|patsplit(s, arr, /re/)| & (gawk) Split by what \emph{matches} the regex rather than by separators. \\
+\cmd|sqrt int sin cos atan2 exp log| & Maths. \cmd|int()| truncates. \\
+\cmd|rand()|, \cmd|srand(seed)| & Random number in $[0, 1)$; seed the generator. \\
+\cmd|system("cmd")| & Run a shell command; returns its exit status. \\
+\cmd|systime()| & (gawk) Current Unix timestamp. \\
+\cmd|ENVIRON["PATH"]| & Value of an environment variable. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ gawk 'BEGIN { s = "2024-11-28"
+                print gensub(/([0-9]+)-([0-9]+)-([0-9]+)/, "\\3/\\2/\\1", "g", s) }'
+28/11/2024
+$ gawk 'BEGIN { if (match("abc 123 def", /([0-9]+)/, m)) print m[0], m[1] }'
+123 123
+$ awk 'BEGIN { n = 7; bar = substr("**************************", 1, n); print bar }'
+*******
+\end{lstlisting}
+The last line is a handy trick for printing $x$ stars (a text bar chart): take a prefix of a long string of stars.
+
+\subsection{getline}
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|getline| & Read the next record into \cmd|$0| (updates NF, NR): effectively skips a line. \\
+\cmd|getline line < "file.txt"| & Read the next line of another file into \cmd|line|. \\
+\cmd|getline name < "-"| & Read a line from stdin. \\
+\cmd!"cmd" | getline x! & Read a line of a command's output. \\
+\bottomrule
+\end{longtable}
+\cmd|getline| returns 1 on success, 0 at end of file, $-1$ on error, so loop with
+\cmd|while ((getline line < "f") > 0)|.
+
+\subsection{Output redirection inside awk}
+Better than \cmd|system()| for sending output through another command:
+\begin{lstlisting}[language=awk]
+END {
+    for (k in score) printf "%s\t%s\n", score[k], k | "sort -n | cut -f2"
+    close("sort -n | cut -f2")     # flush and wait, using the exact same string
+}
+\end{lstlisting}
+\cmd|print > "out.txt"| and \cmd|print >> "out.txt"| also work inside awk.
+
+\section{Choosing a tool}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\textbf{Task} & \textbf{Tool} \\ \midrule
+Find lines & \cmd|grep| \\
+Edit text on matching lines, delete lines & \cmd|sed| \\
+Work with columns, sums, counts, grouping & \cmd|awk| \\
+Fixed single-character columns & \cmd|cut| \\
+Anything with real logic or data structures & Python \\
+\bottomrule
+\end{longtable}
+
+\section{Summary}
+\begin{itemize}
+\item sed applies a script to each line: addresses (line numbers, ranges, \cmd|/regex/|, \cmd|first~step|) select
+      lines; commands \cmd|s d p a i c q| act on them; \cmd|-n| with \cmd|p| prints only what you choose; \cmd|-i| edits in place.
+\item Substitution \cmd|s/pat/rep/flags| supports \cmd|&| and \cmd|\1|..\cmd|\9| back-references, \cmd|g|, \cmd|I|, a count, and case conversion with \cmd|\U \L \u \l|.
+\item awk runs \cmd|pattern { action }| for every record, with \cmd|BEGIN| and \cmd|END| blocks; fields are \cmd|$1|..\cmd|$NF|.
+      Set \cmd|FS|, \cmd|OFS|, \cmd|RS|, \cmd|ORS| in \cmd|BEGIN|; \cmd|$1=$1| re-joins with OFS.
+\item awk variables need no declaration, arrays are associative (great for counting and grouping), and the
+      string functions are 1-based (\cmd|substr|, \cmd|index|, \cmd|split|).
+\item Use grep to find, sed to edit, awk to compute over columns, and Python when logic grows.
+\end{itemize}

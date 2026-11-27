@@ -1,0 +1,339 @@
+\chapter{The Unix Command Line}
+
+\begin{keyidea}
+A shell (Bash) is a program that reads a line, expands it (variables, globs, quotes), splits it into
+words, and runs the first word as a command with the rest as arguments. Almost every surprise in this
+course comes from that expansion step, which Chapter~\ref{ch:shell} covers in detail.
+\end{keyidea}
+
+\section{The filesystem tree}
+Everything hangs from the root directory \cmd|/|. \cmd|ls /| shows the top-level directories.
+
+\begin{longtable}{@{}P{2.45cm}P{12.63cm}@{}}
+\toprule
+\textbf{Directory} & \textbf{What lives there} \\ \midrule
+\cmd|/| & Root of the whole tree. \\
+\cmd|/bin| & Essential system binaries needed for booting and basic use (\cmd|ls|, \cmd|cp|). \\
+\cmd|/sbin| & Binaries for the superuser (system administration). \\
+\cmd|/boot| & Files needed to boot (kernel, bootloader). \\
+\cmd|/etc| & System-wide configuration files (for example \cmd|/etc/passwd|, \cmd|/etc/bash.bashrc|). \\
+\cmd|/home| & One home directory per user (\cmd|/home/sanidhya|). \\
+\cmd|/root| & Home directory of the superuser \cmd|root| (not the same as \cmd|/|). \\
+\cmd|/usr| & Programs and files shared by all users (\cmd|/usr/bin|, \cmd|/usr/lib|, \cmd|/usr/share/man|). \\
+\cmd|/opt| & Optional or third-party software that is not part of the Linux distribution. \\
+\cmd|/media| & Mount point for external storage (USB drives) when it is plugged in. \\
+\cmd|/dev| & Device files (hard disk, USB). Hardware is accessed as if it were an ordinary file. \\
+\cmd|/var| & Variable data that grows: logs, caches, mail spools. \\
+\cmd|/tmp| & Temporary files, usually deleted on restart. \\
+\cmd|/proc| & A virtual filesystem with one directory per running process. Not stored on disk; rebuilt on every boot. \\
+\bottomrule
+\end{longtable}
+
+\section{Getting help and finding commands}
+\begin{longtable}{@{}P{3.39cm}P{11.69cm}@{}}
+\toprule
+\textbf{Command} & \textbf{Purpose} \\ \midrule
+\cmd|man ls| & Full manual page. Inside: \cmd|/word| searches, \cmd|n| next match, \cmd|N| previous, \cmd|q| quits. \\
+\cmd|whatis ls| & One-line description. \\
+\cmd|which ls| & Path of the executable that would run (searches \cmd|$PATH|). \\
+\cmd|whereis ls| & Binary plus manual page and source locations. \\
+\cmd|type ls| & Whether a name is an alias, builtin, function or file. \\
+\cmd|whoami| & Username you are logged in as. \\
+\cmd|ip addr| & IP addresses of the machine's network interfaces. \\
+\bottomrule
+\end{longtable}
+
+A \emph{binary file} is an executable in machine code (0s and 1s), which is what most command names refer to.
+
+\section{Keyboard shortcuts (readline)}
+\begin{longtable}{@{}P{2.83cm}P{12.25cm}@{}}
+\toprule
+\cmd|Ctrl-A| / \cmd|Ctrl-E| & Jump to start / end of the line. \\
+\cmd|Ctrl-U| & Delete from the start of the line to the cursor. \\
+\cmd|Ctrl-K| & Delete from the cursor to the end of the line. \\
+\cmd|Ctrl-W| & Delete the word before the cursor. \\
+\cmd|Ctrl-Y| & Paste back (``yank'') the text deleted by the three shortcuts above. \\
+\cmd|Ctrl-L| & Clear the screen. \\
+\cmd|Tab| & Complete a file or command name. It also escapes spaces: \cmd|abc<Tab>| becomes \cmd|abc\ def.txt|. \\
+\cmd|Ctrl-C| / \cmd|Ctrl-Z| / \cmd|Ctrl-D| & Kill the foreground job / stop (pause) it / send end-of-input. \\
+\bottomrule
+\end{longtable}
+
+\section{Listing and moving around}
+\subsection{\texttt{ls}}
+In a colour terminal: directories blue, plain files white, executables green.
+
+\begin{longtable}{@{}P{2.07cm}P{13.01cm}@{}}
+\toprule
+\cmd|-l| & Long format: permissions, number of links, owner, group, size, modification date, name. \\
+\cmd|-h| & With \cmd|-l|, human-readable sizes (K, M, G). \\
+\cmd|-t| & Sort by modification time, newest first. \\
+\cmd|-a| & Show hidden files (names starting with \cmd|.|), including \cmd|.| and \cmd|..|. \\
+\cmd|-R| & Recurse into subdirectories. \\
+\cmd|-S| & Sort by size, largest first. \\
+\cmd|-X| & Sort alphabetically by extension. \\
+\cmd|-r| & Reverse whatever order was chosen. \\
+\cmd|--time=atime| & With \cmd|-l|, show last access time instead of modification time. \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{cd} and paths}
+\begin{longtable}{@{}P{2.83cm}P{12.25cm}@{}}
+\toprule
+\cmd|cd /| & Go to the root directory. \\
+\cmd|cd| or \cmd|cd ~| & Go to your home directory. \\
+\cmd|cd Downloads| & Relative path: a child of the current directory. \\
+\cmd|cd ..| / \cmd|cd .| & Parent directory / current directory. \\
+\cmd|cd -| & Go back to the previous directory. \\
+\bottomrule
+\end{longtable}
+An \emph{absolute path} starts with \cmd|/|; a \emph{relative path} is interpreted from the current
+directory (\cmd|pwd| prints it).
+
+\section{Creating, copying, moving and deleting}
+\subsection{\texttt{mkdir}, \texttt{rmdir}, \texttt{touch}}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|mkdir d| & Create a directory. Error if it already exists, or if the parent is missing. \\
+\cmd|mkdir -p a/b/c| & Create all missing parents; no error if it already exists. \\
+\cmd|mkdir -v d| & Verbose: print a message for each directory created. \\
+\cmd|mkdir -p p/{b,c}/d| & Brace expansion creates \cmd|p/b/d| and \cmd|p/c/d| in one go. \\
+\cmd|rmdir d| & Remove an \emph{empty} directory. \\
+\cmd|rmdir -p a/b/c| & Remove \cmd|c|, then \cmd|b|, then \cmd|a|, each only if it became empty. \\
+\cmd|touch f| & Create an empty file, or update the timestamps of an existing one. \\
+\cmd|touch file{1..30}| & Create 30 files at once (brace expansion). \\
+\cmd|touch -a f| / \cmd|-m| & Update only the access time / only the modification time. \\
+\cmd|touch -c f| & Do not create the file if it does not exist. \\
+\cmd|touch -t 202611281030.15 f| & Set an explicit time, format \cmd|[[CC]YY]MMDDhhmm[.ss]|. \\
+\cmd|stat f| & Show all metadata: size, inode, permissions, access/modify/change times. \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{cp}, \texttt{mv}, \texttt{rm}}
+\begin{longtable}{@{}P{1.95cm}P{4.09cm}P{4.09cm}P{4.09cm}@{}}
+\toprule
+\textbf{Flag} & \textbf{cp} & \textbf{mv} & \textbf{rm} \\ \midrule
+\cmd|-i| & Ask before overwriting & Ask before overwriting & Ask per file (\cmd|y| delete, \cmd|n| keep, \cmd|Ctrl-C| stop) \\
+\cmd|-f| & Force & Force, no prompt & Force, ignore missing files \\
+\cmd|-r| / \cmd|-R| & Copy a directory and its contents & (not needed, directories move as is) & Delete recursively; needed for non-empty directories \\
+\cmd|-v| & Verbose & Verbose & Verbose \\
+\cmd|-n| & Never overwrite & Never overwrite & \\
+\cmd|-u| & Copy only if source is newer & Move only if source is newer or destination is missing & \\
+\cmd|-d| & & & Remove empty directories \\
+\bottomrule
+\end{longtable}
+
+\begin{itemize}
+\item \cmd|cp a b|: if \cmd|b| exists it is \emph{overwritten silently}; if not, it is created.
+\item \cmd|cp -r src dst|: if \cmd|dst| does not exist, it is created as a copy of \cmd|src|;
+      if it exists, \cmd|src| is copied \emph{inside} it as \cmd|dst/src|.
+\item \cmd|mv| both moves and renames: \cmd|mv old.txt new.txt|.
+\end{itemize}
+
+\begin{pitfall}
+There is no recycle bin. \cmd|rm -rf| on the wrong path is permanent. Prefer \cmd|rm -ri| when unsure.
+\end{pitfall}
+
+\section{Looking at files}
+\begin{longtable}{@{}P{2.07cm}P{13.01cm}@{}}
+\toprule
+\cmd|cat| & Print files, concatenate several into one (\cmd|cat a b > c|), or create one (\cmd|cat > f|, end with \cmd|Ctrl-D|).
+ Flags: \cmd|-n| number all lines, \cmd|-b| number non-empty lines, \cmd|-s| squeeze repeated blank lines, \cmd|-v| show non-printing characters. \\
+\cmd|less| & Pager, one screen at a time. \cmd|Space| down, \cmd|b| up, arrows scroll, \cmd|/text| search, \cmd|n|/\cmd|N| next/previous match, \cmd|q| quit.
+ Flags: \cmd|-N| line numbers, \cmd|-i| case-insensitive search. \\
+\cmd|more| & Older, simpler pager. \cmd|Space| forward, \cmd|b| back. \cmd|-n N| lines per screen, \cmd|+N| start at line N. \\
+\cmd|head| & First 10 lines. \cmd|-n 5| first 5 lines, \cmd|-c 20| first 20 bytes, \cmd|-n -5| all but the last 5. \\
+\cmd|tail| & Last 10 lines. \cmd|-n 5|, \cmd|-c 20|, \cmd|-n +3| from line 3 to the end, \cmd|-f| keep printing new lines as they are appended (watching logs). \\
+\cmd|file| & Detect a file's type from its \emph{content}, not its extension. \cmd|-b| omits the filename, \cmd|-i| prints the MIME type. \\
+\cmd|wc| & Count lines, words, bytes. \cmd|-l| lines, \cmd|-w| words, \cmd|-c| bytes, \cmd|-m| characters, \cmd|-L| length of the longest line. Reads stdin if no file is given. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ printf "a b\nc\n" | wc -l -w -c
+      2       3       6
+$ wc -l notes.txt      # prints "count filename"
+$ wc -l < notes.txt    # prints only the count (stdin has no name)
+\end{lstlisting}
+
+\section{Text editors}
+\subsection{Vim}
+Vim is modal: \textbf{Normal} mode for commands, \textbf{Insert} mode for typing.
+\begin{longtable}{@{}P{2.92cm}P{4.19cm}P{2.92cm}P{4.19cm}@{}}
+\toprule
+\textbf{Keys} & \textbf{Action} & \textbf{Keys} & \textbf{Action} \\ \midrule
+\cmd|i| & Enter insert mode & \cmd|Esc| & Back to normal mode \\
+\cmd|:w| & Save, keep editing & \cmd|:wq| & Save and quit \\
+\cmd|:q!| & Quit without saving & \cmd|u| / \cmd|Ctrl-R| & Undo / redo \\
+\cmd|dd| & Delete (cut) line & \cmd|yy| & Copy (yank) line \\
+\cmd|p| & Paste below & \cmd|0| / \cmd|$| & Start / end of line \\
+\cmd|gg| / \cmd|G| & Start / end of file & \cmd|/text| / \cmd|?text| & Search forward / backward \\
+\cmd|n| & Repeat search & \cmd|:set number| & Show line numbers \\
+\bottomrule
+\end{longtable}
+
+\subsection{nano}
+A simple editor that shows its shortcuts at the bottom of the screen (\cmd|^O| save, \cmd|^X| exit).
+
+\section{Processes and jobs}
+\begin{keyidea}
+A running program is a \emph{process}. Every process has a parent; the first process started at
+boot is the root of this tree. A \emph{daemon} is a process that runs in the background with no
+terminal. The shell itself is a process, and every command you run is its child.
+\end{keyidea}
+
+\subsection{Process states}
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+Running (\cmd|R|) & On the CPU or ready to run. \\
+Sleeping (\cmd|S|) & Waiting for an event, usually I/O. \\
+Stopped (\cmd|T|) & Paused, for example by \cmd|Ctrl-Z|. \\
+Zombie (\cmd|Z|) & Finished executing but still in the process table, because the parent has not collected its exit status yet. \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{ps}, \texttt{kill}, \texttt{pkill}}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|ps| & Processes of the current terminal. \\
+\cmd|ps -e| / \cmd|-A| & All processes on the system. \\
+\cmd|ps -f| & Full format listing (adds PPID, start time, full command). \\
+\cmd|ps -u user| & Processes owned by \cmd|user|. \\
+\cmd|ps -p PID| & One specific process. \\
+\cmd|ps -C name| & Filter by command name. \\
+\cmd|ps aux| & BSD style: all processes (\cmd|a|), with user column (\cmd|u|), including those with no controlling terminal (\cmd|x|). \\
+\cmd!ps ax | grep hello! & Typical use: pipe the list into \cmd|grep|. \\
+\cmd|kill PID| & Send SIGTERM (polite stop). \cmd|kill -9 PID| sends SIGKILL (cannot be ignored). \\
+\cmd|pkill name| & Kill by name. \cmd|-u user| only that user's, \cmd|-f| match the full command line, \cmd|-t tty| only that terminal, \cmd|-P PID| children of that parent. \\
+\cmd|top| & Live view of processes sorted by CPU. \\
+\bottomrule
+\end{longtable}
+
+Columns of \cmd|ps aux|:
+\begin{longtable}{@{}P{1.78cm}P{5.34cm}P{1.78cm}P{5.34cm}@{}}
+\toprule
+\cmd|USER| & Owner & \cmd|PID| & Process ID \\
+\cmd|%CPU| & CPU usage & \cmd|%MEM| & Memory usage \\
+\cmd|VSZ| & Virtual memory size & \cmd|TTY| & Terminal it is attached to (\cmd|?| if none) \\
+\cmd|STAT| & State (R, S, T, Z, \ldots) & \cmd|START| & Start time \\
+\cmd|TIME| & CPU time consumed & \cmd|COMMAND| & Command that started it \\
+\bottomrule
+\end{longtable}
+
+\subsection{Foreground and background jobs}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|cmd &| & Start \cmd|cmd| in the background. The shell prompt returns immediately; the job cannot read from the keyboard. \\
+\cmd|Ctrl-C| & Kill the foreground job. \\
+\cmd|Ctrl-Z| & Stop (pause) the foreground job. It is not killed and can be resumed where it left off. \\
+\cmd|jobs| & List jobs started by this shell, running and stopped. \\
+\cmd|fg %1| & Bring job 1 to the foreground (you cannot use the prompt until it ends or is stopped). \\
+\cmd|bg %1| & Resume stopped job 1 in the background. \\
+\bottomrule
+\end{longtable}
+
+\begin{fixnote}
+When a background job finishes, Bash prints \cmd|[1]+ Done ...| only when it next shows a prompt,
+which is why it appears after you press Enter. Output written by a background job (for example
+\cmd|ls &|) appears on top of whatever you are typing; it does not mean the prompt is lost.
+\end{fixnote}
+
+\section{Users, groups and permissions}
+\cmd|ls -l| shows a 10-character mode string, for example \cmd|-rwxr-xr--|:
+\begin{center}
+\begin{tikzpicture}[font=\ttfamily,box/.style={draw=accent,fill=accentlight,minimum height=7mm,minimum width=2.6cm,inner sep=3pt}]
+\node[box,minimum width=2cm] (t) {-};
+\node[box,right=0pt of t] (u) {rwx};
+\node[box,right=0pt of u] (g) {r-x};
+\node[box,right=0pt of g] (o) {r-{}-};
+\node[below=3pt of t,font=\rmfamily\footnotesize,align=center] {type\\(- file, d dir)};
+\node[below=3pt of u,font=\rmfamily\footnotesize] {user (owner)};
+\node[below=3pt of g,font=\rmfamily\footnotesize] {group};
+\node[below=3pt of o,font=\rmfamily\footnotesize] {others (all)};
+\end{tikzpicture}
+\end{center}
+
+Each triple is a 3-bit number: \cmd|r|=4, \cmd|w|=2, \cmd|x|=1. So \cmd|rwx|=7, \cmd|r-x|=5, \cmd|r--|=4.
+
+\begin{longtable}{@{}P{2.75cm}P{5.68cm}P{6.22cm}@{}}
+\toprule
+\textbf{Bit} & \textbf{On a file} & \textbf{On a directory} \\ \midrule
+\cmd|r| & Read the contents & List the names inside (\cmd|ls dir|) \\
+\cmd|w| & Modify the contents & Create, delete, rename entries inside \\
+\cmd|x| & Run it as a program & Enter it (\cmd|cd|) and access files inside by name \\
+\bottomrule
+\end{longtable}
+
+\begin{fixnote}
+Listing names needs \cmd|r|;
+reaching anything \emph{inside} (\cmd|cat dir/file|, \cmd|cd dir|, \cmd|ls -l dir|) needs \cmd|x|.
+With only \cmd|r|, \cmd|ls dir| prints names but cannot read their details. The safe rule: a directory must
+have both \cmd|r| and \cmd|x| if its files are to be accessed.
+\end{fixnote}
+
+\begin{longtable}{@{}P{3.77cm}P{11.31cm}@{}}
+\toprule
+\cmd|chmod 755 script.sh| & Set mode numerically: \cmd|rwxr-xr-x|. \\
+\cmd|chmod 700 f| & Only the owner can read, write, execute. \\
+\cmd|chmod +x a.sh| & Add execute for everyone (needed to run \cmd|./a.sh|). \\
+\cmd|chmod g-w,o=r f| & Symbolic form: remove group write, set others to read only. \\
+\cmd|groups| & Groups you belong to. If you are in the \cmd|sudo| group you can use \cmd|sudo|. \\
+\cmd|sudo cmd| & Run one command as root. Asks for \emph{your own} password, then remembers it for about 15 minutes. \\
+\cmd|su user| & Switch to another user (asks for that user's password). \\
+\cmd|/etc/passwd| & File listing all user accounts. \\
+\bottomrule
+\end{longtable}
+
+\section{Archives and compression}
+\subsection{\texttt{tar}}
+\cmd|tar| bundles files and directories into one \cmd|.tar| file, optionally compressed.
+\begin{longtable}{@{}P{1.51cm}P{13.57cm}@{}}
+\toprule
+\cmd|-c| & Create a new archive. \\
+\cmd|-x| & Extract files from an archive. \\
+\cmd|-t| & List contents without extracting. \\
+\cmd|-f NAME| & Archive file name. Must be followed immediately by the name; \cmd|-| means stdout (or stdin when extracting). \\
+\cmd|-v| & Verbose: print each file. \\
+\cmd|-z| / \cmd|-j| / \cmd|-J| & Compress with gzip / bzip2 / xz. \\
+\cmd|-C DIR| & Extract into \cmd|DIR| (it must exist). \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ tar cvf demo.tar demo/            # create from directory demo
+$ tar zcvf demo.tgz demo/           # create and gzip in one step
+$ tar tzvf demo.tgz                 # list only
+$ tar zxvf demo.tgz -C /tmp/out     # extract into an existing directory
+$ tar cvf - demo | less             # archive to stdout and page through it
+$ tar zcf - demo | ssh user@host "cd /tmp; tar zxf -"   # copy a tree over ssh
+\end{lstlisting}
+
+\subsection{\texttt{gzip}, \texttt{zip}, \texttt{unzip}}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|gzip file| / \cmd|gunzip file.gz| & Compress one file in place (replaces it with \cmd|file.gz|) / decompress. \\
+\cmd|zip -r project.zip dir| & Create a zip; the archive name comes first, then what to include. \\
+\cmd|zip -u a.zip f| & Update an existing archive with new or changed files. \\
+\cmd|zip -d a.zip f| & Delete a file from the archive. \\
+\cmd|zip -r a.zip dir -x "*.o"| & Exclude patterns (given after the files to include). \\
+\cmd|zip -e a.zip f| & Encrypt with a password. \\
+\cmd|zip -s 100m -r a.zip dir| & Split into 100 MB pieces. \\
+\cmd|unzip a.zip -d path| & Extract into \cmd|path|. \\
+\cmd|unzip -l a.zip| & List without extracting. \\
+\cmd|unzip -o| / \cmd|-n| & Overwrite without asking / never overwrite. \\
+\cmd|unzip a.zip -x f| & Extract everything except \cmd|f|. \\
+\bottomrule
+\end{longtable}
+
+\section{Summary}
+\begin{itemize}
+\item Everything hangs from \cmd|/|; configuration lives in \cmd|/etc|, programs in \cmd|/bin| and \cmd|/usr/bin|,
+      your files in \cmd|/home/you|, and devices and processes appear as files under \cmd|/dev| and \cmd|/proc|.
+\item Navigate with \cmd|pwd|, \cmd|cd|, \cmd|ls| (\cmd|-l -a -h -t|); manage files with \cmd|mkdir -p|, \cmd|touch|,
+      \cmd|cp -r|, \cmd|mv|, \cmd|rm -r| (no undo); read them with \cmd|cat|, \cmd|less|, \cmd|head|, \cmd|tail -f|, \cmd|wc|.
+\item Get help with \cmd|man|, \cmd|whatis|, \cmd|which|, \cmd|type|.
+\item A running program is a process: list with \cmd|ps aux| or \cmd|top|, stop with \cmd|Ctrl-C|/\cmd|kill|, pause with
+      \cmd|Ctrl-Z|, and move between foreground and background with \cmd|&|, \cmd|jobs|, \cmd|fg|, \cmd|bg|.
+\item Permissions are \cmd|rwx| for user, group and others (\cmd|chmod 755|); directories need \cmd|x| to be entered.
+\item Bundle with \cmd|tar czf| / \cmd|tar xzf|, or \cmd|zip -r| / \cmd|unzip|.
+\end{itemize}

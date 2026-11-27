@@ -1,0 +1,224 @@
+\chapter{\LaTeX}
+
+\begin{keyidea}
+A \LaTeX{} file has a \textbf{preamble} (document class, packages, title data) and a \textbf{body} between
+\cmd|\begin{document}| and \cmd|\end{document}|. You describe structure; \LaTeX{} decides the layout. This
+handbook itself is written in \LaTeX; its source in \cmd|latex/| is a working example of everything below.
+\end{keyidea}
+
+\section{A minimal document}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\documentclass[12pt, letterpaper]{article}   % preamble starts
+\usepackage{amsmath, graphicx, hyperref}
+\title{My Report}
+\author{Sanidhya}
+\date{\today}                                  % \date{} for no date
+\begin{document}                               % body starts
+\maketitle                                     % prints title, author, date
+\noindent Hi, my name is Sanidhya. \\          % \\ forces a new line
+A blank line in the source starts a new paragraph.
+
+% this is a comment
+\end{document}
+\end{lstlisting}
+
+\begin{longtable}{@{}P{5.28cm}P{9.80cm}@{}}
+\toprule
+\cmd|\setlength{\parindent}{0pt}| & (Preamble) remove paragraph indentation. \\
+\cmd|\setlength{\parskip}{1em}| & (Preamble) add space between paragraphs. \\
+\cmd|\noindent| & No indent for this one paragraph. \\
+\cmd|\textbf{} \textit{} \underline{} \emph{}| & Bold, italic, underline, emphasis. \\
+\cmd|\tableofcontents| & Contents from the sectioning commands (compile twice). \\
+\cmd|\clearpage| & Finish the page and start a new one. \\
+\cmd|\section{}| \cmd|\subsection{}| \cmd|\subsubsection{}| & Numbered headings; \cmd|\section*{}| is unnumbered. \\
+\bottomrule
+\end{longtable}
+
+\section{Lists}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\begin{itemize}  \item bullet one  \item bullet two  \end{itemize}
+\begin{enumerate} \item first \item second \end{enumerate}          % numbered
+\begin{description}
+  \item[Itemize] A list with bullet points.
+  \item[Enumerate] A numbered list.
+\end{description}
+\end{lstlisting}
+
+\section{Useful packages}
+\begin{longtable}{@{}P{4.71cm}P{10.37cm}@{}}
+\toprule
+\cmd|\usepackage[utf8]{inputenc}| & Understand UTF-8 special characters in the source. \\
+\cmd|amsmath|, \cmd|amssymb| & Better maths environments (\cmd|cases|, \cmd|align|, \cmd|bmatrix|) / extra symbols. \\
+\cmd|graphicx| & \cmd|\includegraphics|. \\
+\cmd|subcaption| & Side-by-side sub-figures with their own captions. \\
+\cmd|[rightcaption]{sidecap}| & Caption to the right of the figure. \\
+\cmd|multirow| & A cell spanning several rows. \\
+\cmd|fancyhdr| & Custom headers and footers. \\
+\cmd|titlesec| & Restyle section headings with \cmd|\titleformat|. \\
+\cmd|xcolor| & Colours, used by \cmd|hyperref| and others. \\
+\cmd|verbatim| & \cmd|\begin{verbatim}| \ldots{} \cmd|\end{verbatim}|: text printed exactly, special characters not interpreted. \\
+\cmd|hyperref| & Clickable links and cross-references. \\
+\cmd|[backend=biber]{biblatex}| & Bibliographies. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\hypersetup{colorlinks=true, linkcolor=blue, filecolor=magenta, urlcolor=cyan}
+% colours every cross-reference link, e.g. entries of the table of contents
+\end{lstlisting}
+
+\section{Figures}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\graphicspath{{images/}{path-2/}}               % where to look for image files
+\begin{figure}[h]                                % h here, t top, b bottom, p separate page
+  \centering
+  \includegraphics[width=0.75\textwidth]{calvin}
+  \caption{A nice cartoon}
+  \label{fig:calvin}                             % label AFTER caption
+\end{figure}
+As Figure~\ref{fig:calvin} shows ...              % cross-reference
+
+\begin{figure}[h]                                % two sub-figures side by side
+  \centering
+  \begin{subfigure}[b]{0.4\textwidth}
+    \centering \includegraphics[width=\textwidth]{fig1}
+    \caption{Ex-1} \label{fig:ex1}
+  \end{subfigure}
+  \hfill                                          % push them apart
+  \begin{subfigure}[b]{0.4\textwidth}
+    \centering \includegraphics[width=\textwidth]{fig2}
+    \caption{Ex-2} \label{fig:ex2}
+  \end{subfigure}
+  \caption{Both examples}
+\end{figure}
+\end{lstlisting}
+
+\section{Mathematics}
+\begin{longtable}{@{}P{5.09cm}P{9.99cm}@{}}
+\toprule
+\cmd|$ ... $| & Inline maths: $E = mc^2$. \\
+\cmd|\[ ... \]| & Displayed on its own line, no number. \\
+\cmd|\begin{equation} ... \end{equation}| & Displayed and numbered; add \cmd|\label{eq:mass_energy}| and cite with \cmd|\eqref|. \\
+\cmd|\frac{a}{b}|, \cmd|\sqrt{x}| & $\frac{a}{b}$, $\sqrt{x}$ \\
+\cmd|\sum_{n=1}^{\infty}|, \cmd|\prod|, \cmd|\int| & $\sum_{n=1}^{\infty}$, $\prod$, $\int$ \\
+\cmd|\dots|, \cmd|\cdots|, \cmd|\vdots|, \cmd|\ddots| & $\dots$, $\cdots$, $\vdots$, $\ddots$ \\
+\cmd|\Omega \omega \alpha|, \cmd|\mathbf{V}| & $\Omega\ \omega\ \alpha$, $\mathbf{V}$ \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\begin{equation}
+  |x| = \begin{cases}
+           x  & \text{for } x \ge 0 \\
+          -x  & \text{for } x < 0
+        \end{cases}
+\end{equation}
+
+\[ \mathbf{V} = \begin{bmatrix} x \\ y \\ z \end{bmatrix} \qquad
+   \mathbf{A} = \begin{bmatrix}
+     a_{11} & \cdots & a_{1n} \\
+     \vdots & \ddots & \vdots \\
+     a_{n1} & \cdots & a_{nn}
+   \end{bmatrix} \]
+\end{lstlisting}
+which renders as
+\begin{equation*}
+|x| = \begin{cases} x & \text{for } x \ge 0 \\ -x & \text{for } x < 0 \end{cases}
+\qquad
+\mathbf{V} = \begin{bmatrix} x \\ y \\ z \end{bmatrix}
+\qquad
+\mathbf{A} = \begin{bmatrix} a_{11} & \cdots & a_{1n} \\ \vdots & \ddots & \vdots \\ a_{n1} & \cdots & a_{nn} \end{bmatrix}
+\end{equation*}
+
+\section{Tables}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\begin{table}[h]                     % the float: gives caption and label
+  \centering
+  \begin{tabular}{|l|c|r|}           % l left, c centre, r right, | vertical rules
+    \hline
+    Fruit  & Quantity (kg) & Price (INR) \\ \hline
+    Mango  & 2             & 150 \\
+    Banana & 1             & 50  \\
+    Guava  & 1.5           & 80  \\ \hline
+  \end{tabular}
+  \caption{Fruit purchases}
+  \label{tab:fruits}
+\end{table}
+
+\begin{tabular}{|l|c|c|c|}           % merged cells (needs \usepackage{multirow})
+  \hline
+  \multirow{2}{*}{Fruit} & \multicolumn{2}{c|}{Quantity (kg)} & \multirow{2}{*}{Price} \\
+  \cline{2-3}                        % rule only under columns 2 to 3
+                         & Bought & Sold &       \\ \hline
+  Mango                  & 5      & 3    & 80    \\ \hline
+\end{tabular}
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{|l|c|c|c|}
+  \hline
+  \multirow{2}{*}{Fruit} & \multicolumn{2}{c|}{Quantity (kg)} & \multirow{2}{*}{Price} \\
+  \cline{2-3}
+                         & Bought & Sold &       \\ \hline
+  Mango                  & 5      & 3    & 80    \\ \hline
+\end{tabular}
+\end{center}
+
+\section{References and citations}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+% preamble
+\usepackage[backend=biber]{biblatex}
+\addbibresource{references.bib}       % older style: \bibliography{references}
+% body
+... as shown by Lamport~\cite{lamport1986} ...
+\printbibliography                      % just before \end{document}
+\end{lstlisting}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+% references.bib
+@book{lamport1986,
+  author    = {Leslie Lamport},
+  title     = {LaTeX: A Document Preparation System},
+  publisher = {Addison-Wesley},
+  year      = {1986}
+}
+@misc{overleaf, title = {Overleaf}, url = {https://www.overleaf.com}}
+\end{lstlisting}
+Compile with \cmd|pdflatex|, \cmd|biber|, \cmd|pdflatex|, \cmd|pdflatex| (or simply \cmd|latexmk -pdf|).
+
+\section{Compiling and fixing errors}
+\LaTeX{} writes cross-reference and contents information on one run and uses it on the next, so a document
+with \cmd|\ref|, \cmd|\tableofcontents| or citations needs two or more runs. \cmd|latexmk -pdf main.tex| reruns
+everything as often as needed (Overleaf does the same automatically).
+\begin{longtable}{@{}P{4.59cm}P{10.48cm}@{}}
+\toprule
+\textbf{Message} & \textbf{Usual cause} \\ \midrule
+\cmd|Undefined control sequence| & A misspelt command, or a package not loaded (\cmd|\usepackage| missing). \\
+\cmd|Missing $ inserted| & Maths-only syntax (\cmd|_|, \cmd|^|, \cmd|\alpha|) used outside \cmd|$...$|; write \cmd|\_| for a literal underscore. \\
+\cmd|Missing } inserted| / runaway argument & Unbalanced braces. \\
+\cmd|File `x.png' not found| & Wrong path or name; check \cmd|\graphicspath|. \\
+\cmd|Reference `fig:x' undefined| / \cmd|??| in the PDF & Label missing or misspelt, or one more compile needed. \\
+\cmd|Overfull \hbox| & A line is too wide (long word, URL, table); a warning, not an error. \\
+\bottomrule
+\end{longtable}
+Special characters that need escaping in text: \cmd|\# \$ \% \& \_ \{ \}|, and \cmd|\textbackslash| for a backslash.
+
+\section{Headers and footers}
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}                              % clear defaults
+\fancyhead[L]{CS101 Assignment}         % L, C, R positions
+\fancyhead[R]{Sanidhya}
+\fancyfoot[C]{\thepage}
+\end{lstlisting}
+
+\section{Summary}
+\begin{itemize}
+\item A document is a preamble (class, packages, title data) and a body; blank lines make paragraphs and
+      \cmd|\section| commands build the structure and the table of contents.
+\item Lists: \cmd|itemize|, \cmd|enumerate|, \cmd|description|. Emphasis: \cmd|\textbf|, \cmd|\textit|, \cmd|\emph|.
+\item Floats (\cmd|figure|, \cmd|table|) carry a \cmd|\caption| and a \cmd|\label| that \cmd|\ref| points to.
+\item Maths: \cmd|$...$| inline, \cmd|\[...\]| or \cmd|equation| displayed; \cmd|amsmath| adds \cmd|cases|, \cmd|bmatrix| and more.
+\item Tables use \cmd|tabular| with column specs and \cmd|\hline| (or \cmd|booktabs| rules); merge cells with \cmd|\multicolumn| and \cmd|\multirow|.
+\item Citations come from a \cmd|.bib| file via \cmd|biblatex|; compile several times, or use \cmd|latexmk|.
+\end{itemize}

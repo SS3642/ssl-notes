@@ -1,0 +1,323 @@
+\chapter{JavaScript and the DOM}
+
+\begin{keyidea}
+JavaScript (JS) runs \emph{in the browser} and makes pages dynamic. Think of it in two halves: the
+\textbf{language} (syntax, data structures, functions) and \textbf{client-side JS} (talking to the page through the
+DOM and reacting to events).
+\end{keyidea}
+
+\section{Where JS runs and what it may do}
+\begin{longtable}{@{}P{3.77cm}P{11.31cm}@{}}
+\toprule
+Inline & An event attribute: \cmd|<button onclick="alert('hi')">|. \\
+In the page & \cmd|<script> function f() { ... } </script>|. \\
+External file & \cmd|<script src="app.js"></script>|. \\
+\bottomrule
+\end{longtable}
+
+\begin{itemize}
+\item \textbf{Two phases of execution.} First the page content and scripts are loaded and run in order. After
+      that, JS is \textbf{asynchronous and event-driven}: functions run when events (clicks, timers, network
+      replies) happen. There is no multithreading for your code.
+\item \cmd|console.log(x)| prints to the browser console (developer tools), like \cmd|cout| for debugging;
+      \cmd|alert(x)| shows a pop-up for the user; the \cmd|debugger;| statement pauses in the browser's debugger.
+\item \textbf{Restrictions} (for safety): JS in a page cannot read or write arbitrary files, has no generic
+      networking, and is limited in opening and closing windows.
+\item \textbf{Same-origin policy}: a page's JS may make network requests only to the server the HTML came from,
+      not to the server that hosted the script file.
+\end{itemize}
+
+\section{Syntax basics}
+\begin{itemize}
+\item Like C++: braces, \cmd|if|, \cmd|for|, \cmd|while|, \cmd|switch|, \cmd|//| comments. Whitespace is ignored; semicolons are optional.
+\item Identifiers may contain and begin with \cmd|$|: \cmd|$bank_Balance = 3e8|.
+\item \cmd|typeof x| gives the type: \cmd|"number"|, \cmd|"string"|, \cmd|"boolean"|, \cmd|"object"|, \cmd|"undefined"|, \cmd|"function"|.
+\item \cmd|null| means ``deliberately nothing'' (\cmd|typeof null| is \cmd|"object"|, a historical bug); \cmd|undefined| means ``never assigned''.
+\end{itemize}
+
+\subsection{var, let, const}
+\begin{longtable}{@{}P{1.95cm}P{4.09cm}P{3.92cm}P{4.27cm}@{}}
+\toprule
+& \textbf{Scope} & \textbf{Redeclare / reassign} & \textbf{Before declaration} \\ \midrule
+\cmd|var| & Function (not block) & Both allowed & Hoisted: declaration moves to the top, value is \cmd|undefined| \\
+\cmd|let| & Block, like C++ & Reassign yes, redeclare no & \cmd|ReferenceError| (temporal dead zone) \\
+\cmd|const| & Block & Neither; must be initialised & \cmd|ReferenceError| \\
+none (\cmd|x = 1|) & Global, leaks out of functions & Both & Not hoisted \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=JavaScript]
+var a = 5; var a = 10;      // fine
+let b = 5; var b = 10;      // SyntaxError: Identifier 'b' has already been declared
+(function () { console.log(h); var h = 1; })();   // undefined  (hoisted declaration)
+(function () { console.log(k); let k = 1; })();   // ReferenceError: Cannot access 'k' before initialization
+\end{lstlisting}
+
+\subsection{Equality and type conversion}
+\begin{lstlisting}[language=JavaScript]
+1 == true          // true   (== converts types first)
+1 === true         // false  (=== also checks the type: always prefer it)
+1 + null           // 1
+"Hi" + null        // "Hinull"
+1 + String(null)   // "1null"
+"25" + 1           // "251"
+Number("25") + 1   // 26
+\end{lstlisting}
+
+\section{Strings, numbers, dates}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|s.length| & Length. \\
+\cmd|s.charAt(i)|, \cmd|s[i]| & Character, 0-indexed. \cmd|s[-1]| is \cmd|undefined| (no negative indexing). \\
+\cmd|s.indexOf("a")|, \cmd|lastIndexOf| & Position or $-1$. \\
+\cmd|s.slice(i, j)| & Characters $i$ to $j-1$; negative indices count from the end. \\
+\cmd|s.substring(i, j)| & Like slice but no negatives, and swaps the arguments if $i > j$. \\
+\cmd|s.split(",")| & Array of pieces (like Python, but splitting \cmd|""| gives \cmd|[""]|). \\
+\cmd|s.toUpperCase()|, \cmd|s.replace(old, new)| & Case; replace the first match (use a \cmd|/g| regex for all). \\
+\cmd|Math.random()| & Float in $[0, 1)$. Also \cmd|Math.PI|, \cmd|Math.E|, \cmd|Math.max(...)|, \cmd|Math.cos(Math.PI/3)|. \\
+\cmd|new Date("15 Aug 1947")| & A date object; \cmd|new Date()| is now; \cmd|Date.now()| is milliseconds since 1970. \\
+\bottomrule
+\end{longtable}
+
+\section{Objects (dictionaries)}
+\begin{lstlisting}[language=JavaScript]
+let usr = { name: "Bhaskar", country: "India", "font color": "red" };
+usr.name              // "Bhaskar"
+usr["name"]           // same
+usr["font color"]     // keys with spaces need bracket notation
+"name" in usr         // true   (key membership)
+delete usr.country
+Object.keys(usr)      // ["name", "font color"]
+for (let k in usr) console.log(k, usr[k]);    // for...in loops over KEYS
+\end{lstlisting}
+
+\begin{longtable}{@{}P{4.71cm}P{10.37cm}@{}}
+\toprule
+\cmd|obj.hasOwnProperty("x")| & True only for the object's own keys, not inherited ones. \\
+\cmd|obj.propertyIsEnumerable("toString")| & \cmd|false|: inherited methods do not show up in \cmd|for...in|. \\
+\cmd|x instanceof Object| & Checks the prototype chain. \\
+\cmd|with (obj) { ... }| & Access members without the prefix (old, discouraged). \\
+\bottomrule
+\end{longtable}
+
+\subsection{JSON and custom conversions}
+Objects travel over the internet as JSON text.
+\begin{lstlisting}[language=JavaScript]
+let user = { name: "Rahul", password: "123",
+             toJSON() { return { name: this.name }; } };   // controls JSON.stringify
+JSON.stringify(user)              // '{"name":"Rahul"}'   object -> string
+JSON.parse('{"a":1}')             // { a: 1 }             string -> object
+
+let u2 = { name: "Rahul", toString() { return "Student " + this.name; } };
+console.log(u2 + "")              // "Student Rahul"      toString governs string conversion
+\end{lstlisting}
+
+\begin{imp}[Objects and arrays are shared by reference]
+\cmd|let b = a| does not copy an array or object; both names point to one value. Copy with
+\cmd|let b = [...a]| or \cmd|{...obj}|, which is a \textbf{shallow} copy: nested arrays inside are still shared.
+For a deep copy of plain data: \cmd|structuredClone(a)| or \cmd|JSON.parse(JSON.stringify(a))|.
+\end{imp}
+
+\section{Arrays}
+Arrays are 0-indexed, grow and shrink, and may mix types.
+\begin{lstlisting}[language=JavaScript]
+let a = [1, 2, 3, 4];
+a[10] = 11;          a.length    // 11  (holes in between)
+a.length = 2;        a           // [1, 2]  (truncates)
+let b = [10, 20, 30];
+delete b[1];         b           // [10, <empty>, 30]  delete leaves a HOLE
+\end{lstlisting}
+
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|push(x)| / \cmd|pop()| & Add / remove at the end. (\cmd|unshift|, \cmd|shift| at the start.) \\
+\cmd|slice(1, 3)| & \textbf{Copy} of elements 1 and 2; original unchanged. \\
+\cmd|splice(start, count, ...items)| & \textbf{Modifies} the original: removes \cmd|count| items at \cmd|start| and inserts \cmd|items|, shifting the rest (no holes). \\
+\cmd|concat([3, 4])| & New joined array. \\
+\cmd|indexOf|, \cmd|lastIndexOf| & Search. \\
+\cmd|reverse()|, \cmd|sort()| & \textbf{In place}. \\
+\cmd|join("")|, \cmd|toString()| & To a string. \\
+\cmd|forEach(f)| & Call \cmd|f| on every element. \\
+\cmd|map(f)| & New array of \cmd|f(x)|. \\
+\cmd|filter(f)| & New array of elements where \cmd|f| is true. \\
+\cmd|reduce(f, init)| & Fold into one value, left to right (\cmd|reduceRight| from the right). \\
+\cmd|every(f)| / \cmd|some(f)| & All / at least one element satisfies \cmd|f|. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=JavaScript]
+let d = [10, 20, 30, 40];
+d.splice(1, 2, 200, 300);                 // d is now [10, 200, 300, 40]
+[1, 2, 3, 4].reduce((sum, x) => sum + x, 0)    // 10  first call: (0, a[0])
+[1, 2, 3].map(x => x * 2)                       // [2, 4, 6]
+items.filter(a => a.item == "Yes")
+\end{lstlisting}
+
+\begin{pitfall}[sort() compares strings]
+\cmd|[1, 2, 3, 10, 5].sort()| gives \cmd|[1, 10, 2, 3, 5]|. For numbers pass a comparator:
+\cmd|sort((a, b) => a - b)|. A negative result puts \cmd|a| before \cmd|b|.
+\end{pitfall}
+
+\begin{imp}[Midsem pattern: custom sort order]
+To sort by a non-alphabetical order, map each value to a rank with a dictionary:
+\begin{lstlisting}[language=JavaScript,backgroundcolor=\color{implight}]
+const severity = { "High": 1, "Med": 2, "Low": 3 };
+["Low", "High", "Med"].sort((x, y) => severity[x] - severity[y]);   // ["High", "Med", "Low"]
+\end{lstlisting}
+\end{imp}
+
+\paragraph{Loops over arrays.} \cmd|for (let i = 0; i < a.length; i++)|, \cmd|for (let i in a)| (gives the
+\emph{indices} as strings), \cmd|for (let v of a)| (gives the \emph{values}; use this one).
+
+\section{Functions}
+\begin{lstlisting}[language=JavaScript]
+function sum(a, b) { return a + b; }
+sum(1, 2, 3, 4, 5, 6)               // 3: extra arguments are ignored (but available in `arguments`)
+function total(...nums) {           // rest parameter collects all into a real array
+    return nums.reduce((p, q) => p + q, 0);
+}
+const add = (a, b) => a + b;        // arrow function
+const hello = () => console.log("hello");   // nameless function stored in a variable
+let f2 = sum;                       // functions are values: f2 now does what sum does
+\end{lstlisting}
+\cmd|arguments| is an array-like object (has \cmd|length| and indices, but no \cmd|map|).
+
+\subsection{\texttt{this}}
+\begin{lstlisting}[language=JavaScript]
+const point = { x: 3, y: 4,
+                dist: function () { return this.x * this.x + this.y * this.y; } };
+point.dist()          // 25: called through the object, so this = point
+const g = point.dist;
+g()                   // NaN (or TypeError in strict mode): `this` is no longer point
+\end{lstlisting}
+
+\begin{fixnote}
+\cmd|g()| returns \cmd|NaN| in normal mode (because
+\cmd|this.x| is \cmd|undefined| and \cmd|undefined * undefined| is \cmd|NaN|), and throws in strict mode or
+modules. The point stands: \cmd|this| is decided by \emph{how} a function is called.
+\end{fixnote}
+
+\section{Errors}
+\begin{lstlisting}[language=JavaScript]
+try {
+    if (x < 0) throw new Error("It is wrong");   // throw "text" or throw 3 also work
+} catch (e) {
+    console.log(e.message);
+} finally {
+    console.log("always runs");
+}
+\end{lstlisting}
+\cmd|throw| stops the current function and passes control to the nearest \cmd|catch| up the call stack; if
+there is none, the script terminates with an error.
+
+\section{Regular expressions}
+\begin{longtable}{@{}P{5.09cm}P{9.99cm}@{}}
+\toprule
+\cmd|let r = /hello/;| & A regex literal. Flags: \cmd|i| case-insensitive, \cmd|g| global, \cmd|m| multiline (\cmd|^ $| per line). \\
+\cmd|r.test("hello world")| & \cmd|true| / \cmd|false|. \\
+\cmd|r.exec(s)| & The match with \cmd|index| and groups, or \cmd|null|. \\
+\cmd|/cat/i.test("CAT")| & \cmd|true|. \\
+\cmd|"cat bat cat".match(/cat/g)| & \cmd|["cat", "cat"]|: all matches. \\
+\cmd|"hello cat".search(/cat/)| & \cmd|6|: index of the first match. \\
+\cmd|"cat bat".replace(/cat/, "dog")| & \cmd|"dog bat"|. \\
+\cmd|"1,2,3".split(/,/)| & Split on a regex. \\
+\bottomrule
+\end{longtable}
+
+\section{Timers and asynchronous code}
+JavaScript runs one piece of code at a time. Slow work (timers, network requests) is started now and its
+callback runs \emph{later}, after the current code has finished.
+\begin{lstlisting}[language=JavaScript]
+console.log("1 start");
+setTimeout(() => console.log("3 timer"), 0);   // even with 0 ms, runs after the current code
+console.log("2 end");
+// prints: 1 start, 2 end, 3 timer
+
+const id = setInterval(tick, 1000);  clearInterval(id);   // repeat every second / stop
+
+fetch("/api/marks")                          // network request (same-origin rules apply)
+  .then(response => response.json())         // runs when the reply arrives
+  .then(data => console.log(data))
+  .catch(err => console.log("failed", err));
+
+async function load() {                      // the same with async / await
+  const response = await fetch("/api/marks");
+  return await response.json();
+}
+\end{lstlisting}
+
+\section{The DOM}
+\begin{keyidea}
+The browser turns the HTML into a tree of objects, the \textbf{Document Object Model}. There are three main
+kinds of node: the \textbf{Document}, \textbf{Element} nodes (tags) and \textbf{Text} nodes. JS reads and changes
+the page by changing this tree.
+\end{keyidea}
+
+\subsection{Finding elements}
+\begin{longtable}{@{}P{5.13cm}P{2.93cm}P{6.60cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Returns} & \textbf{Notes} \\ \midrule
+\cmd|document.getElementById("x")| & one Element & \cmd|null| if absent. \\
+\cmd|document.getElementsByTagName("h2")| & HTMLCollection & \textbf{Live}: updates as the page changes. No \cmd|forEach|. \\
+\cmd|document.getElementsByClassName("c")| & HTMLCollection & Live. \\
+\cmd|document.querySelector("#id .c")| & first match & Any CSS selector. \\
+\cmd|document.querySelectorAll("p")| & NodeList & \textbf{Static} snapshot; has \cmd|forEach|. \cmd|querySelectorAll("*")| returns every element. \\
+\bottomrule
+\end{longtable}
+Turn any collection into a real array with \cmd|[...headings]| or \cmd|Array.from(headings)|.
+
+\subsection{Navigating the tree}
+\begin{longtable}{@{}P{3.77cm}P{11.31cm}@{}}
+\toprule
+\cmd|childNodes| & All children, \emph{including} text (whitespace) and comment nodes. \\
+\cmd|children| & Only element children. \\
+\cmd|firstChild| / \cmd|firstElementChild| & First node / first element. \\
+\cmd|nextSibling| / \cmd|nextElementSibling| & Next node / next element. \\
+\cmd|nodeName| & Tag name (\cmd|"H2"|) or \cmd|"#text"|. \\
+\cmd|nodeValue| & Text of text and comment nodes; \cmd|null| for elements. \\
+\cmd|document.head|, \cmd|document.body| & Shortcuts. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Changing the page}
+\begin{lstlisting}[language=JavaScript]
+const h2Elt = document.getElementById("title");
+h2Elt.style.color = "blue";            // inline CSS
+h2Elt.textContent = "Plain text";      // text only; tags are shown literally
+h2Elt.innerHTML  = "<i>Italic</i>";    // parses HTML inside
+const v = document.getElementById("name").value;   // what the user typed in a form field
+
+const myPara = document.getElementById("para");    // adding a new h3
+const newHeading = document.createElement("h3");
+newHeading.textContent = "Added by JS";
+myPara.appendChild(newHeading);   // inside, at the end    (prepend(): inside, at the start)
+myPara.after(newHeading);         // outside, right after the paragraph
+newHeading.remove();              // delete an element
+\end{lstlisting}
+
+\subsection{Events}
+\begin{lstlisting}[language=JavaScript]
+window.onload = () => { /* runs after the page has loaded */ };
+const btn = document.querySelector("#go");
+btn.addEventListener("click", () => console.log("clicked"));   // also "dblclick", "mouseover", ...
+
+document.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();     // stop the default action: the page reload on submit
+    const n = Number(document.getElementById("age").value);   // form values are strings
+});
+\end{lstlisting}
+
+\section{Summary}
+\begin{itemize}
+\item JS runs in the browser, first in load order, then in response to events; it cannot touch arbitrary files and
+      may only fetch from the page's own origin.
+\item Declare with \cmd|const| (default) or \cmd|let|; avoid \cmd|var| and undeclared names. Compare with \cmd|===|.
+\item Objects are key-value maps; arrays are dynamic; both are passed and assigned \emph{by reference}, so copy
+      with spread (\cmd|[...a]|, \cmd|{...o}|) or \cmd|structuredClone|.
+\item Arrays: \cmd|push/pop|, \cmd|slice| (copy) versus \cmd|splice| (modify), \cmd|map/filter/reduce|, and
+      \cmd|sort((a, b) => a - b)| for numbers.
+\item Functions are values; arrow functions are short; \cmd|this| depends on how a function is called.
+\item The DOM is a tree: find nodes with \cmd|getElementById| / \cmd|querySelector|, change \cmd|textContent|,
+      \cmd|innerHTML| and \cmd|style|, add nodes with \cmd|createElement| + \cmd|appendChild|, and react with
+      \cmd|addEventListener|.
+\end{itemize}

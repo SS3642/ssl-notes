@@ -1,0 +1,20 @@
+# LaTeX build files
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.toc
+latex/*.fls
+latex/*.fdb_latexmk
+latex/*.synctex.gz
+latex/main.pdf
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+# outputs written by the notebooks when run
+notebooks/data/course_report.csv
+# build outputs of examples
+examples/**/*.o
+examples/makefile-demo/app
+# OS
+.DS_Store

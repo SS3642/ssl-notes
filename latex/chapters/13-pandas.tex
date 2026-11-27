@@ -1,0 +1,439 @@
+\chapter{Pandas}\label{ch:pandas}
+
+\begin{keyidea}
+A \textbf{Series} is a NumPy array with labels (an \emph{index}). A \textbf{DataFrame} is a dict of Series
+(the columns) sharing one index (the row labels). Almost everything is \textbf{vectorised} (whole columns at
+once) and \textbf{aligned on labels}. Pandas was not part of SSL; this chapter teaches it from scratch on one
+running example. The runnable version with every output is \cmd|notebooks/04_pandas.ipynb|.
+\end{keyidea}
+
+\section{The running example}
+\cmd|notebooks/data/submissions.csv| has one row per (student, lab) submission in an SSL-style course:
+30 students, 8 labs. \cmd|students.csv| has one row per student.
+\begin{lstlisting}[style=out]
+Roll,Lab,Topic,SubmittedOn,Marks,LateDays,Attempts
+25B1007,7,JavaScript,19/09/2026,6.5,1,2
+25B1112,7,JavaScript,18/09/2026,7.0,0,3
+
+Roll,Name,Dept,Hostel
+25B1000,Aarav,CSE,13
+\end{lstlisting}
+Like a real portal export, it has day-first dates, 14 missing submissions, one duplicated row, and messy
+text (\cmd|" bash "|, \cmd|"GIT"|). The chapter cleans it and builds a full course report.
+
+\section{Series, DataFrame, index, alignment}
+\begin{lstlisting}[language=Python]
+import numpy as np, pandas as pd
+s = pd.Series([10, 20, 30], index=["a", "b", "c"], name="marks")
+s["b"], s.iloc[1], s.to_numpy(), list(s.index)       # 20, 20, array([10, 20, 30]), ['a', 'b', 'c']
+
+s1 = pd.Series([1, 2, 3], index=["a", "b", "c"])
+s2 = pd.Series([10, 20, 30], index=["b", "c", "d"])
+s1 + s2
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+a     NaN
+b    12.0
+c    23.0
+d     NaN
+\end{lstlisting}
+
+\begin{imp}[Alignment by label]
+Arithmetic between Series matches \emph{labels}, not positions. Labels present on only one side give \cmd|NaN|.
+For positional maths use \cmd|.to_numpy()| on one side or \cmd|reset_index(drop=True)| on both.
+\end{imp}
+
+\section{Creating DataFrames and reading files}
+\begin{lstlisting}[language=Python]
+pd.DataFrame({"name": ["Asha", "Ravi"], "cpi": [9.1, 8.4]})            # dict of columns
+pd.DataFrame([{"name": "Asha", "cpi": 9.1}, {"name": "Ravi"}])         # list of row dicts (gaps -> NaN)
+pd.DataFrame([("Lab 1", 28, 7.4)], columns=["lab", "n", "avg"])        # list of tuples + names
+pd.DataFrame(np.arange(6).reshape(2, 3), columns=list("xyz"))           # from NumPy
+\end{lstlisting}
+
+\subsection{read\_csv}
+\begin{longtable}{@{}P{4.39cm}P{10.68cm}@{}}
+\toprule
+\cmd|pd.read_csv("f.csv")| & Header from the first line, default integer index. \\
+\cmd|sep=";"|, \cmd|sep=r"\s+"| & Other separators, any whitespace. \\
+\cmd|header=None, names=[...]| & No header row in the file / supply names. \\
+\cmd|usecols=[...]|, \cmd|nrows=1000| & Read only some columns / rows. \\
+\cmd|dtype={"Roll": "string"}| & Force column types. \\
+\cmd|na_values=["-", "NA"]| & Extra strings meaning ``missing''. \\
+\cmd|parse_dates=["SubmittedOn"]| & Parse dates while reading. \\
+\cmd|index_col="Roll"| & Use a column as the index. \\
+\bottomrule
+\end{longtable}
+Writing: \cmd|df.to_csv("out.csv", index=False)| (\cmd|index=False| avoids an unnamed junk column).
+Also \cmd|read_excel|, \cmd|read_json|, \cmd|read_parquet| and their \cmd|to_| counterparts.
+
+\subsection{Dates}
+\begin{lstlisting}[language=Python]
+sub = pd.read_csv("data/submissions.csv")
+students = pd.read_csv("data/students.csv")
+sub["SubmittedOn"] = pd.to_datetime(sub["SubmittedOn"], dayfirst=True)   # or format="%d/%m/%Y"
+pd.to_datetime("05/09/2026")                  # Timestamp('2026-05-09')  month-first guess: WRONG here
+pd.to_datetime("05/09/2026", dayfirst=True)   # Timestamp('2026-09-05')
+\end{lstlisting}
+
+\section{Inspecting}
+\begin{longtable}{@{}P{4.99cm}P{10.09cm}@{}}
+\toprule
+\cmd|df.head(n)|, \cmd|tail|, \cmd|sample(n)| & First, last, random rows. \\
+\cmd|df.shape|, \cmd|df.columns|, \cmd|df.index|, \cmd|df.dtypes| & Size, labels, types. \\
+\cmd|df.info()| & Types and \textbf{non-null counts}: missing data shows up here. \\
+\cmd|df.describe()| & Count, mean, std, min, quartiles, max of numeric columns. \\
+\cmd|s.value_counts()| & Frequency of each value (\cmd|normalize=True| for shares). Here it exposes \cmd|" bash "| and \cmd|"GIT"|. \\
+\cmd|s.unique()|, \cmd|s.nunique()| & Distinct values, how many. \\
+\bottomrule
+\end{longtable}
+
+\section{Selecting data}
+\begin{longtable}{@{}P{4.08cm}P{3.49cm}P{7.09cm}@{}}
+\toprule
+\textbf{Syntax} & \textbf{Gives} & \textbf{Notes} \\ \midrule
+\cmd|df["Marks"]| & Series & One column. \\
+\cmd|df[["Roll", "Marks"]]| & DataFrame & A \emph{list} of columns: double brackets. \\
+\cmd|df[mask]| & DataFrame & Rows where a boolean Series is True. \\
+\cmd|df.loc[rows, cols]| & by \textbf{label} & Slices include the end label: \cmd|df.loc[0:2]| is 3 rows. \\
+\cmd|df.iloc[rows, cols]| & by \textbf{position} & Slices exclude the end, like Python. \\
+\cmd|df.at[lab, col]|, \cmd|df.iat[i, j]| & scalar & Fastest single-cell access. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=Python]
+mask = (sub["Lab"] == 3) & (sub["Marks"] >= 9)        # parentheses are required
+sub[mask][["Roll", "Topic", "Marks"]]
+sub[~mask]                                            # ~ is NOT
+sub[sub["Lab"].isin([1, 8])]                          # membership
+sub[sub["Marks"].between(9, 10)]                      # inclusive range
+limit = 2
+sub.query("LateDays > @limit and Attempts >= 3")     # string syntax; @ for Python variables
+sub.loc[sub["Lab"] == 5, "Marks"].mean()              # mask for rows, name for the column
+\end{lstlisting}
+
+\begin{fixnote}[\texttt{in} on a Series checks the index]
+\cmd|5 in pd.Series([5, 6])| is \cmd|False| and \cmd|0 in pd.Series([5, 6])| is \cmd|True|: like a dict, a Series answers
+\cmd|in| about its \emph{labels}. To test values use \cmd|5 in s.values|, or \cmd|s.isin([5, 7])| for a mask.
+\end{fixnote}
+
+\begin{pitfall}[\texttt{and}/\texttt{or} on Series]
+\cmd|(a > 1) and (b < 2)| raises ``the truth value of a Series is ambiguous''. Use \cmd|&|, \cmd+|+, \cmd|~|, and keep the
+parentheses because \cmd|&| binds more tightly than \cmd|>|.
+\end{pitfall}
+
+\section{Missing data and duplicates}
+\cmd|NaN| (or \cmd|NaT| for dates) marks a missing value. \cmd|np.nan == np.nan| is \cmd|False|, so always test with \cmd|isna()|.
+\begin{lstlisting}[language=Python]
+sub.isna().sum()                       # missing count per column
+missing = sub["Marks"].isna()          # 14 labs not submitted
+sub[missing][["Roll", "Lab", "Topic", "SubmittedOn", "Marks"]].head()
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+       Roll  Lab       Topic SubmittedOn  Marks
+10  25B1098    7  JavaScript         NaT    NaN
+37  25B1035    6    HTML-CSS         NaT    NaN
+45  25B1175    6    HTML-CSS         NaT    NaN
+\end{lstlisting}
+
+\begin{longtable}{@{}P{5.59cm}P{9.49cm}@{}}
+\toprule
+\cmd|dropna()| & Drop rows with any NaN. \cmd|subset=[...]| looks only at some columns; \cmd|how="all"| only all-NaN rows. \\
+\cmd|fillna(0)|, \cmd|fillna({"Marks": 0})| & Fill everywhere / per column. \\
+\cmd|ffill()|, \cmd|bfill()|, \cmd|interpolate()| & Carry forward, carry backward, linear fill. \\
+\cmd|duplicated()|, \cmd|duplicated(subset=[...])| & Flag repeated rows / repeated keys. \\
+\cmd|drop_duplicates(subset=["Roll", "Lab"])| & Keep the first row of each key. \\
+\bottomrule
+\end{longtable}
+
+\begin{keyidea}[Drop or fill?]
+It depends on meaning. A missing lab is a \textbf{zero} for grading (\cmd|fillna(0)|), but must be
+\textbf{excluded} when measuring how hard a lab was (\cmd|mean()| already skips NaN).
+\end{keyidea}
+
+\section{Copies and Copy-on-Write}
+\begin{lstlisting}[language=Python]
+done = sub[sub["Marks"].notna()].copy()         # a subset you will modify: take a copy
+sub.loc[sub["LateDays"] > 0, "Late"] = True     # assign through ONE indexer: correct
+sub[sub["LateDays"] > 0]["Late"] = True         # chained: changes a temporary copy, sub is unchanged
+\end{lstlisting}
+
+\begin{imp}[The rules that always work]
+\begin{enumerate}
+\item Modify rows or columns with a single \cmd|df.loc[row_cond, "col"] = value|.
+\item Never chain two indexers in an assignment (\cmd|df[...][...] = ...|).
+\item When you keep a filtered subset to modify it, take \cmd|.copy()|.
+\end{enumerate}
+In pandas 3, Copy-on-Write is always on: every indexing result behaves like a copy, chained assignment never
+works, and pandas warns with \cmd|ChainedAssignmentError|. In pandas 2 it \emph{sometimes} worked and gave
+\cmd|SettingWithCopyWarning|. The rules give the right answer in both.
+\end{imp}
+
+\section{New columns}
+\begin{lstlisting}[language=Python]
+sub["Topic"]   = sub["Topic"].str.strip().str.lower()           # " bash " -> "bash", "GIT" -> "git"
+sub["Score"]   = sub["Marks"].fillna(0)                         # missing counts as 0 for grading
+sub["Penalty"] = np.minimum(sub["LateDays"] * 0.5, 2.0)         # half a mark per late day, max 2
+sub["Final"]   = (sub["Score"] - sub["Penalty"]).clip(lower=0)
+sub["OnTime"]  = np.where(sub["LateDays"] == 0, "on time", "late")       # vectorised if/else
+sub["Band"]    = pd.cut(sub["Final"], bins=[-0.1, 4, 6, 8, 10],
+                        labels=["weak", "ok", "good", "excellent"])      # numbers into bands
+sub["Part"]    = sub["Topic"].map({"unix": "shell", "bash": "shell", "git": "tools", ...})  # recode
+sub = sub.assign(Efficiency=lambda d: d["Final"] / d["Attempts"])       # returns a new frame
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+      Roll  Lab  Marks  LateDays  Score  Penalty  Final   OnTime
+0  25B1007    7    6.5         1    6.5      0.5    6.0     late
+1  25B1112    7    7.0         0    7.0      0.0    7.0  on time
+4  25B1049    6    6.5         3    6.5      1.5    5.0     late
+\end{lstlisting}
+
+\begin{longtable}{@{}P{4.66cm}P{3.30cm}P{6.70cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{Runs on} & \textbf{Use} \\ \midrule
+column arithmetic, \cmd|np.where|, \cmd|clip| & whole columns & Almost always. Fast. \\
+\cmd|pd.cut(s, bins)| / \cmd|pd.qcut(s, q)| & a column & Fixed bins / equal-count bins. \\
+\cmd|s.map(dict or f)| & each element & Lookups and recoding. \\
+\cmd|s.apply(f)| & each element & No vectorised version exists. \\
+\cmd|df.apply(f, axis=1)| & each row & Last resort: a hidden Python loop. \\
+\cmd|rename|, \cmd|drop(columns=...)|, \cmd|astype| & frame & Tidying. \\
+\bottomrule
+\end{longtable}
+
+\section{The \texttt{.str} and \texttt{.dt} accessors}
+\begin{lstlisting}[language=Python]
+students["Name"].str.upper(); students["Name"].str.startswith("A"); students["Roll"].str[:3]
+s.str.contains("awk"); s.str.replace("-", " "); s.str.split("-").str[0]
+
+deadline = pd.Timestamp("2026-08-07") + pd.to_timedelta((sub["Lab"] - 1) * 7, unit="D")
+sub["DaysLate"] = (sub["SubmittedOn"] - deadline).dt.days     # Timedelta -> integer days
+sub["SubmittedOn"].dt.day_name(); sub["SubmittedOn"].dt.month; sub["SubmittedOn"].dt.year
+\end{lstlisting}
+The notebook checks that \cmd|DaysLate| computed from the dates equals the exported \cmd|LateDays| column.
+
+\section{Sorting, ranking, counting}
+\begin{lstlisting}[language=Python]
+sub.sort_values(["Lab", "Final"], ascending=[True, False])    # several keys, mixed order
+sub.sort_index()                                              # by the row labels
+sub.nlargest(3, "Attempts")                                   # top rows by a column (nsmallest too)
+sub.groupby("Lab")["Final"].rank(ascending=False, method="min")   # 1 = best in that lab
+sub["Band"].value_counts(sort=False)
+\end{lstlisting}
+
+\section{GroupBy: split, apply, combine}
+\begin{keyidea}
+\cmd|df.groupby(keys)| splits the rows into groups by the values of \cmd|keys|, applies a function to each group,
+and combines the results. The method you call decides the \emph{shape} of the result.
+\end{keyidea}
+
+\begin{longtable}{@{}P{5.99cm}P{9.09cm}@{}}
+\toprule
+\textbf{Pattern} & \textbf{Result} \\ \midrule
+\cmd|g["col"].mean()| (\cmd|sum|, \cmd|max|, \cmd|size|, \cmd|count|, \ldots) & One row per group. \\
+\cmd|g["col"].agg(["mean", "max"])| & One row per group, one column per function. \\
+\cmd|g.agg(new=("col", "func"), ...)| & \textbf{Named aggregation}: you choose the output names. \\
+\cmd|g["col"].transform("mean")| & \textbf{Same length as the original}: each row gets its group's value. \\
+\cmd|g.filter(lambda sub: cond)| & Original rows of the groups where \cmd|cond| holds. \\
+\cmd|for key, sub in g:| & Iterate; \cmd|key| is a tuple when grouping by several columns. \\
+\cmd|g["col"].idxmax()| & Index label of the max in each group (use with \cmd|loc|). \\
+\cmd|g.head(n)| & First \cmd|n| rows of each group (after sorting: the top \cmd|n|). \\
+\cmd|g["col"].shift(1)|, \cmd|diff()|, \cmd|cumsum()| & Within-group, same length as the original. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=Python]
+labs = sub.groupby(["Lab", "Topic"]).agg(
+        submitted=("Marks", "count"),                       # count ignores NaN
+        students=("Roll", "size"),                          # size counts rows
+        avg_marks=("Marks", "mean"),
+        late=("LateDays", lambda s: (s > 0).sum()),         # any function works
+        max_attempts=("Attempts", "max"))
+labs.round(2)
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+                submitted  students  avg_marks  late  max_attempts
+Lab Topic
+1   unix               30        30       7.20    14             4
+2   bash               29        30       7.66    10             4
+3   sed-awk            27        30       6.26     9             4
+4   git                29        30       7.05    12             4
+5   make-gdb           29        30       6.22    14             4
+6   html-css           28        30       7.48    16             4
+7   javascript         25        30       6.80     8             4
+8   python             29        30       7.53    11             4
+\end{lstlisting}
+sed-awk and Make-GDB come out hardest. Grouping by two keys gives a two-level index; \cmd|reset_index()| or
+\cmd|groupby(..., as_index=False)| turns the keys back into ordinary columns.
+
+\begin{lstlisting}[language=Python]
+sub["VsLabAvg"] = sub["Final"] - sub.groupby("Lab")["Final"].transform("mean")
+perfect = sub.groupby("Roll").filter(lambda g: g["Marks"].notna().all())   # 19 of 30 students
+for part, g in sub.groupby("Part"):
+    print(part, g.loc[g["Final"].idxmax(), "Roll"])
+\end{lstlisting}
+
+\section{Reshaping}
+\textbf{Long} format has one row per observation (our file). \textbf{Wide} format spreads one variable's values into columns.
+\begin{longtable}{@{}P{5.63cm}P{2.52cm}P{6.50cm}@{}}
+\toprule
+\cmd|pivot_table(index, columns, values, aggfunc="mean")| & long $\to$ wide & Aggregates duplicate cells. \\
+\cmd|pivot(index, columns, values)| & long $\to$ wide & Errors on duplicates. \\
+\cmd|melt(id_vars, value_vars)| & wide $\to$ long & \\
+\cmd|stack()| / \cmd|unstack()| & & Move a column level into the index / an index level into the columns. \\
+\cmd|pd.crosstab(a, b)| & & Table of counts. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=Python]
+grid = sub.pivot_table(index="Roll", columns="Lab", values="Final")   # gradebook: student x lab
+grid.columns = [f"L{c}" for c in grid.columns]
+grid.reset_index().melt(id_vars="Roll", var_name="Lab", value_name="Final")   # and back to long
+pd.crosstab(sub["Part"], sub["Band"])
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+          L1   L2   L3   L4   L5   L6   L7   L8
+Roll
+25B1000  6.5  7.0  9.0  9.0  5.0  7.5  6.0  9.0
+25B1007  6.5  0.0  4.5  6.0  6.0  7.0  6.0  7.0
+25B1014  8.0  7.5  7.0  6.0  5.5  7.5  6.5  6.0
+\end{lstlisting}
+
+\section{MultiIndex}
+\begin{longtable}{@{}P{6.19cm}P{8.89cm}@{}}
+\toprule
+\cmd|labs.index.names|, \cmd|labs.index.nlevels| & \cmd|['Lab', 'Topic']|, 2. \\
+\cmd|labs.index.get_level_values("Topic")| & The topic of every row (or \cmd|get_level_values(1)|). \\
+\cmd|labs.loc[(3, "sed-awk")]| & One row: index with a tuple. \\
+\cmd|labs.xs("git", level="Topic")| & Cross-section on one level. \\
+\cmd|df.groupby(level="Lab")| & Group on an index level. \\
+\cmd|set_index([...])|, \cmd|reset_index()|, \cmd|sort_index()| & Build, undo, sort. \cmd|reset_index(drop=True)| discards the old index. \\
+\bottomrule
+\end{longtable}
+
+\section{Combining DataFrames}
+\begin{lstlisting}[language=Python]
+full = sub.merge(students, on="Roll", how="left", validate="many_to_one")   # add Name, Dept, Hostel
+students.merge(extra, on="Roll", how="outer", indicator=True)               # _merge: left_only / right_only / both
+pd.concat([lab1, lab2], ignore_index=True)       # stack vertically
+pd.concat([a, b], axis=1)                         # side by side, aligned on the index
+a.join(b)                                         # merge on the index
+\end{lstlisting}
+\begin{longtable}{@{}P{3.00cm}P{12.08cm}@{}}
+\toprule
+\cmd|how="inner"| & Keys in both (default). \\
+\cmd|"left"|, \cmd|"right"| & All keys of one side; the other side's columns are NaN where absent. \\
+\cmd|"outer"| & All keys. \cmd|indicator=True| adds \cmd|_merge|. \\
+\cmd|validate=| & Assert the relationship (\cmd|"one_to_one"|, \cmd|"many_to_one"|); catches duplicate keys early. \\
+\bottomrule
+\end{longtable}
+
+\section{Shifts and windows}
+\begin{keyidea}
+\cmd|shift(1)| gives each row the \emph{previous} row's value; \cmd|shift(-1)| the \emph{next}. Inside a \cmd|groupby|
+the shift never crosses group boundaries, so after sorting each student's labs in order you can compare
+consecutive labs for every student at once.
+\end{keyidea}
+\begin{lstlisting}[language=Python]
+s = sub.sort_values(["Roll", "Lab"]).reset_index(drop=True)
+g = s.groupby("Roll")
+s["Prev"]   = g["Final"].shift(1)
+s["Change"] = g["Final"].diff()
+s["Avg3"]   = g["Final"].transform(lambda x: x.rolling(3, min_periods=1).mean())
+s["RunningTotal"] = g["Final"].cumsum()
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+      Roll  Lab  Final  Prev  Change  Avg3  RunningTotal
+0  25B1000    1    6.5   NaN     NaN  6.50           6.5
+1  25B1000    2    7.0   6.5     0.5  6.75          13.5
+2  25B1000    3    9.0   7.0     2.0  7.50          22.5
+3  25B1000    4    9.0   9.0     0.0  8.33          31.5
+4  25B1000    5    5.0   9.0    -4.0  7.67          36.5
+\end{lstlisting}
+\begin{longtable}{@{}P{3.59cm}P{11.48cm}@{}}
+\toprule
+\cmd|shift(k)|, \cmd|diff()|, \cmd|pct_change()| & Lag, difference, relative change. \\
+\cmd|cumsum()|, \cmd|cummax()| & Running totals / maxima. \\
+\cmd|rolling(n).mean()| & Moving average over \cmd|n| rows (also \cmd|sum|, \cmd|std|). \\
+\cmd|expanding().mean()| & Average of everything so far. \\
+\cmd|resample("W").sum()| & Time-based grouping, on a DatetimeIndex. \\
+\bottomrule
+\end{longtable}
+
+\section{Loops versus vectorisation}
+Task: flag students whose mark dropped in \textbf{two consecutive labs}.
+\begin{lstlisting}[language=Python]
+flags = []                                                   # loop version
+for roll, g in sub.sort_values("Lab").groupby("Roll"):
+    g = g.reset_index(drop=True)
+    for i in range(2, len(g)):
+        a, b, c = g.iloc[i - 2], g.iloc[i - 1], g.iloc[i]
+        if b["Final"] < a["Final"] and c["Final"] < b["Final"]:
+            flags.append((roll, int(c["Lab"])))
+
+s = sub.sort_values(["Roll", "Lab"]).reset_index(drop=True)  # vectorised version
+d = s.groupby("Roll")["Final"].diff()
+two_drops = (d < 0) & (d.groupby(s["Roll"]).shift(1) < 0)
+s.loc[two_drops, ["Roll", "Lab"]]                            # same 23 flags as the loop
+\end{lstlisting}
+
+On 48\,000 rows (from the notebook), computing \cmd|Score - Penalty| took about 1 ms vectorised, about 120 ms
+with \cmd|itertuples()|, and about 900 ms with \cmd|iterrows()|. \cmd|iterrows| also turns each row into a Series,
+which upcasts mixed types. Loop only when the logic is genuinely sequential, and then prefer \cmd|itertuples|.
+
+\section{Capstone: a course report}
+\begin{lstlisting}[language=Python]
+best7 = (sub.sort_values("Final", ascending=False)
+            .groupby("Roll").head(7)                 # best 7 of 8 labs per student
+            .groupby("Roll")["Final"].sum().rename("Best7"))
+report = (sub.groupby("Roll").agg(Total=("Final", "sum"),
+                                  Missed=("Marks", lambda m: m.isna().sum()))
+             .join(best7)
+             .merge(students, left_index=True, right_on="Roll").set_index("Roll"))
+report["Percent"] = 100 * report["Best7"] / 70
+report["Grade"] = pd.cut(report["Percent"], bins=[0, 50, 60, 70, 80, 90, 100],
+                         labels=["FR", "DD", "CC", "BB", "AB", "AA"], include_lowest=True)
+report["Rank"] = report["Best7"].rank(ascending=False, method="min").astype(int)
+report.groupby("Dept").agg(n=("Name", "size"), avg_pct=("Percent", "mean"))
+report.reset_index().to_csv("data/course_report.csv", index=False)
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+          Name   Dept  Total  Best7  Percent Grade  Rank  Missed
+Roll
+25B1070  Vivek    CSE   75.0   67.0     95.7    AA     1       0
+25B1168  Harsh  Civil   60.5   60.5     86.4    AB     2       1
+25B1042  Arjun     EE   65.0   59.5     85.0    AB     3       0
+\end{lstlisting}
+
+\section{Cheat sheet}
+\begin{longtable}{@{}P{5.39cm}P{9.69cm}@{}}
+\toprule
+\textbf{Task} & \textbf{Code} \\ \midrule
+Day-first dates & \cmd|pd.to_datetime(df[c], dayfirst=True)| \\
+Missing per column & \cmd|df.isna().sum()| \\
+Drop repeated keys & \cmd|df.drop_duplicates(subset=["k1", "k2"])| \\
+Clean text & \cmd|df[c].str.strip().str.lower()| \\
+Safe subset to modify & \cmd|q = df[mask].copy()| \\
+Set values on some rows & \cmd|df.loc[cond, "col"] = v| \\
+If/else column & \cmd|np.where(cond, x, y)| \\
+Numbers into bands & \cmd|pd.cut(s, bins=[...], labels=[...])| \\
+Named stats per group & \cmd|df.groupby("k").agg(n=("v", "size"), avg=("v", "mean"))| \\
+Group value on every row & \cmd|df.groupby("k")["v"].transform("mean")| \\
+Top n per group & \cmd|df.sort_values("v", ascending=False).groupby("k").head(n)| \\
+Long to wide & \cmd|df.pivot_table(index=..., columns=..., values=...)| \\
+Previous row in a group & \cmd|df.groupby("k")["v"].shift(1)| \\
+Join on a key & \cmd|a.merge(b, on="k", how="left", validate="many_to_one")| \\
+To NumPy & \cmd|s.to_numpy()| \\
+\bottomrule
+\end{longtable}
+
+\section{Summary}
+\begin{itemize}
+\item A DataFrame is labelled columns sharing an index; operations are vectorised and align on labels.
+\item Load with \cmd|read_csv| (watch dates: \cmd|dayfirst|), inspect with \cmd|info|, \cmd|describe|, \cmd|value_counts|,
+      then clean: \cmd|isna|/\cmd|fillna|/\cmd|dropna|, \cmd|drop_duplicates|, \cmd|.str| methods.
+\item Select with \cmd|[]|, \cmd|loc| (labels, inclusive), \cmd|iloc| (positions), boolean masks and \cmd|query|.
+      Modify with a single \cmd|loc| assignment, and \cmd|.copy()| subsets you intend to change.
+\item Build columns with arithmetic, \cmd|np.where|, \cmd|pd.cut|, \cmd|map|; summarise with \cmd|groupby| +
+      \cmd|agg|/\cmd|transform|/\cmd|filter|; reshape with \cmd|pivot_table| and \cmd|melt|; combine with \cmd|merge|.
+\item Compare neighbouring rows with \cmd|groupby(...).shift|/\cmd|diff|/\cmd|rolling| instead of loops.
+\end{itemize}

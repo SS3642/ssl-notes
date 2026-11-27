@@ -1,0 +1,249 @@
+\chapter{Text Tools, Regular Expressions and Searching}
+
+\begin{keyidea}
+Unix tools each do one small job on a stream of lines and are chained with pipes (\cmd!|!). Learn what
+each tool treats as a ``record'' (a line) and a ``field'' (a column split by a delimiter), and which
+tools understand regular expressions: only \textbf{grep, sed, awk and find} (with \cmd|-regex|) do.
+Everything else, including \cmd|cat| and \cmd|ls|, sees at most shell globs.
+\end{keyidea}
+
+\section{Column tools: \texttt{cut} and \texttt{paste}}
+\subsection{\texttt{cut}}
+Extracts parts of each line. Syntax: \cmd|cut [OPTIONS] [FILE...]|; with no file it reads stdin.
+\begin{longtable}{@{}P{4.90cm}P{10.18cm}@{}}
+\toprule
+\cmd|-d ":"| & Field delimiter (default: TAB). Exactly one character. \\
+\cmd|-f 1,3| & Fields 1 and 3. Ranges: \cmd|-f 1-3|, \cmd|-f 2-| (2 to end), \cmd|-f -2|. \\
+\cmd|-c 2-4| / \cmd|-b| & Characters / bytes by position. \\
+\cmd|--complement| & Print everything \emph{except} the selected fields or characters. \\
+\cmd!--output-delimiter=' | '! & Use a different delimiter in the output. \cmd|$'\n'| puts each field on its own line (the \cmd|$'..'| form makes the shell turn \cmd|\n| into a newline). \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ echo "a:b:c:d" | cut -d: -f1,3
+a:c
+$ echo "a:b:c:d" | cut -d: -f2-
+b:c:d
+$ echo "abcdef" | cut -c 2-4
+bcd
+$ echo "a:b:c" | cut -d: --complement -f2
+a:c
+\end{lstlisting}
+
+\begin{imp}[Why awk often beats cut]
+\cmd|cut -d " "| treats \emph{every} space as a separator, so runs of spaces create empty fields.
+awk's default field separator collapses runs of blanks.
+\end{imp}
+\begin{lstlisting}[language=bash]
+$ echo "a   b  c d" | cut -d " " -f 2      # empty: field 2 is between two spaces
+
+$ echo "a   b  c d" | awk '{print NF, $2}'
+4 b
+$ echo "a,,b" | awk -F, '{print NF}'      # but with -F, empty fields are real
+3
+\end{lstlisting}
+
+\subsection{\texttt{paste}}
+Merges files \emph{side by side}: line $i$ of every file is joined with a delimiter (default TAB).
+\begin{longtable}{@{}P{3.02cm}P{12.06cm}@{}}
+\toprule
+\cmd|-d ","| & Delimiter to join with. \\
+\cmd|-s| & Serial: join all lines of one file into a single line, then the next file. \\
+\cmd|-| & Read from stdin in place of a file. Each \cmd|-| consumes one line per output row. \\
+\bottomrule
+\end{longtable}
+\begin{lstlisting}[language=bash]
+$ printf "1\n2\n3\n4\n" | paste - -       # two columns from stdin
+1	2
+3	4
+$ printf "1\n2\n3\n" | paste -s -d,
+1,2,3
+$ ls | paste - - -                        # file names, three per row
+\end{lstlisting}
+
+\section{Ordering and de-duplicating: \texttt{sort}, \texttt{uniq}, \texttt{rev}}
+\subsection{\texttt{sort}}
+\begin{longtable}{@{}P{2.64cm}P{12.44cm}@{}}
+\toprule
+\cmd|-r| & Reverse order. \\
+\cmd|-n| & Numeric sort. Without it, sorting is by characters, so \cmd|10| comes before \cmd|2|. \\
+\cmd|-t ":"| & Field separator for \cmd|-k|. \\
+\cmd|-k 2| & Sort by field 2 \emph{to the end of the line}. \cmd|-k 2,2| uses only field 2. \cmd|-k 2.4,2.7| uses characters 4 to 7 of field 2. \\
+\cmd|-u| & Output only the first of equal lines (unique). \\
+\cmd|-M| & Month sort on the first three letters (Jan $<$ Feb $<$ \ldots). \\
+\cmd|-f| & Ignore case. \\
+\bottomrule
+\end{longtable}
+\begin{lstlisting}[language=bash]
+$ printf "10\n2\n1\n" | sort          # 1 10 2   (character order)
+$ printf "10\n2\n1\n" | sort -n       # 1 2 10
+$ printf "b:3\na:10\nc:2\n" | sort -t: -k2,2 -n
+c:2
+b:3
+a:10
+\end{lstlisting}
+
+\subsection{\texttt{uniq}}
+Removes \emph{adjacent} duplicate lines only, so it is almost always used after \cmd|sort|.
+\begin{longtable}{@{}P{2.26cm}P{12.82cm}@{}}
+\toprule
+\cmd|-c| & Prefix each line with its count. \\
+\cmd|-d| & Only lines that were duplicated. \\
+\cmd|-u| & Only lines that were never duplicated. \\
+\cmd|-i| & Ignore case (\cmd|Apple| equals \cmd|apple|). \\
+\cmd|-f N| & Skip the first N whitespace-separated fields before comparing. \\
+\cmd|-s N| & Skip the first N characters before comparing. \\
+\bottomrule
+\end{longtable}
+\begin{lstlisting}[language=bash]
+$ printf "a\nb\na\n" | uniq            # a b a   (the two a's are not adjacent)
+$ sort words.txt | uniq -c | sort -rn | head    # word frequency table
+\end{lstlisting}
+
+\begin{pitfall}[sort f.txt \textbar{} uniq versus uniq \$(sort f.txt)]
+\cmd!sort f.txt | uniq! sends sorted \emph{text} to uniq's stdin: correct. \cmd|uniq $(sort f.txt)| pastes
+the sorted text onto uniq's command line, so uniq treats the first two words as an input and an
+\emph{output file name}: wrong. Pipes carry data; \cmd|$( )| carries arguments.
+\end{pitfall}
+
+\cmd|rev| reverses the characters of every line: \cmd!echo abc | rev! prints \cmd|cba|.
+
+\section{Regular expressions}
+A regular expression (regex) is a pattern that matches a set of strings.
+
+\begin{longtable}{@{}P{2.45cm}P{12.63cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\ \midrule
+\cmd|^| & Start of line. Inside brackets as the first character, \cmd|[^abc]| means ``not a, b or c''. \\
+\cmd|$| & End of line. \\
+\cmd|.| & Any single character. \cmd|\.| is a literal dot. \\
+\cmd|[abc]| / \cmd|[a-z]| & One character from the set / range. \\
+\cmd|\| & Escape the next character. \\
+\cmd!|! & Alternation: \cmd!cat|dog!. \\
+\cmd|( )| & Group, for quantifiers and back-references: \cmd|(bye){2}| matches \cmd|byebye|; \cmd|bye{2}| matches \cmd|byee|. \\
+\cmd|*| & Previous item zero or more times. \\
+\cmd|?| & Zero or one time. \\
+\cmd|+| & One or more times. \\
+\cmd|{n}|, \cmd|{n,}|, \cmd|{,m}|, \cmd|{n,m}| & Exactly $n$, at least $n$, at most $m$, between $n$ and $m$ times. \\
+\cmd|\b| & Word boundary: \cmd|\bcat\b| matches \cmd|cat| but not \cmd|concatenate|. \\
+\cmd|\w| / \cmd|\s| & Word character \cmd|[A-Za-z0-9_]| / whitespace (GNU tools). \\
+\cmd|\d| & A digit, but \textbf{only in Perl-style regex} (\cmd|grep -P|, Python, JavaScript). \\
+\bottomrule
+\end{longtable}
+
+\begin{imp}[Inside brackets most specials lose their power]
+In \cmd|[ ]|, the characters \cmd|? + . $ * ( )| are literal. Only \cmd|^| (at the start, negation),
+\cmd|-| (range) and \cmd|]| have special meaning. So \cmd|[.]| is a literal dot.
+\end{imp}
+
+\begin{fixnote}[\texttt{\textbackslash d} in grep and sed]
+\cmd|\d| is often assumed to mean ``any digit'', but GNU grep (without \cmd|-P|) and GNU sed do \emph{not} support it;
+\cmd!echo a1b22 | sed -E 's/\d/X/g'! changes nothing. Use \cmd|[0-9]| or \cmd|[[:digit:]]| in grep, sed and awk.
+\end{fixnote}
+
+\subsection{Basic (BRE) versus Extended (ERE) syntax}
+\begin{longtable}{@{}P{2.75cm}P{5.68cm}P{6.22cm}@{}}
+\toprule
+& \textbf{BRE} (default \cmd|grep|, \cmd|sed|) & \textbf{ERE} (\cmd|grep -E|, \cmd|sed -E|, awk, \cmd|[[ =~ ]]|) \\ \midrule
+\cmd!+ ? | ( ) { }! & Literal characters. Write \cmd!\+ \? \| \( \) \{ \}! for the special meaning. & Special. Write \cmd|\+| etc. for the literal character. \\
+\cmd|* . [ ] ^ $| & Special in both & Special in both \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ printf "hello\nheeello\nhe+llo\n" > t
+$ grep -c "he+"   t     # BRE: + is literal, matches "he+llo"      -> 1
+$ grep -c "he\+"  t     # BRE: \+ means one or more e               -> 3
+$ grep -cE "he+"  t     # ERE: + means one or more e                -> 3
+$ grep -cE "he\+" t     # ERE: \+ is a literal plus                 -> 1
+\end{lstlisting}
+
+\section{\texttt{grep}: search inside files}
+Syntax: \cmd|grep [OPTIONS] PATTERN [FILE...]|. With no file it reads stdin (end typing with \cmd|Ctrl-D|).
+
+\begin{longtable}{@{}P{1.95cm}P{5.34cm}P{1.95cm}P{4.99cm}@{}}
+\toprule
+\cmd|-i| & Ignore case & \cmd|-v| & Invert: lines that do \emph{not} match \\
+\cmd|-n| & Show line numbers & \cmd|-c| & Count matching lines \\
+\cmd|-w| & Match whole words only & \cmd|-o| & Print only the matched part \\
+\cmd|-l| & Names of files that match & \cmd|-L| & Names of files that do not \\
+\cmd|-H| & Prefix each line with the file name & \cmd|-r| / \cmd|-R| & Recurse into directories \\
+\cmd|-A n| & n lines after each match & \cmd|-B n| & n lines before \\
+\cmd|-C n| & n lines before and after & \cmd|-E| & Extended regex \\
+\cmd|-F| & Fixed string, no regex & \cmd|-q| & Quiet: only set the exit status \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ grep -r "hello" .                                   # every file under .
+$ grep -E "^USER.*[0-9]$" log.txt                     # starts with USER, ends with a digit
+$ grep -E "[a-zA-Z0-9]+@gmail\.com" contacts.txt      # gmail addresses
+$ grep "1," tutorialgroups.csv | grep Baikal | wc -l  # pipelines run left to right
+\end{lstlisting}
+
+\begin{imp}[Quote the pattern]
+Without quotes, the shell expands globs \emph{before} grep runs.
+\begin{itemize}
+\item \cmd|grep hello world file.txt| searches for \cmd|hello| in two files, \cmd|world| and \cmd|file.txt|.
+\item \cmd|grep *.cpp main.cpp| becomes \cmd|grep logic.cpp math.cpp main.cpp main.cpp|: it searches for the
+      text \cmd|logic.cpp| in the other files.
+\item \cmd|grep she*| lets the shell replace \cmd|she*| with matching file names (if any), while
+      \cmd|grep "she*"| passes the regex ``sh followed by zero or more e''.
+\end{itemize}
+\end{imp}
+
+\paragraph{Exit status.} grep exits with \cmd|0| if it found a match, \cmd|1| if not, \cmd|2| on error.
+That makes it usable directly in \cmd|if|:
+\begin{lstlisting}[language=bash]
+if grep -q "ERROR" app.log; then echo "found errors"; fi
+\end{lstlisting}
+
+\section{\texttt{find}: search for files}
+Syntax: \cmd|find [PATH] [OPTIONS] [CRITERIA] [ACTION]|. It searches recursively by default.
+
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|-name "answers.txt"| & Exact name. Patterns are \textbf{shell globs}, not regex: \cmd|-name "*lab*"| finds any name containing \cmd|lab|. \\
+\cmd|-iname| & Case-insensitive name. \\
+\cmd|-type f| / \cmd|-type d| & Regular files / directories. \\
+\cmd|-size +10M| / \cmd|-size -10k| & Larger than 10 MB / smaller than 10 kB (\cmd|c| means bytes). \\
+\cmd|-perm 644| & Exact permission bits. \\
+\cmd|-mtime -2| / \cmd|+7| / \cmd|3| & Modified less than 2 days ago / more than 7 / exactly 3. \\
+\cmd|-maxdepth 1| / \cmd|-mindepth 2| & Limit how deep the search goes. \\
+\cmd|-regex '.*/[0-9]\{4\}\.txt'| & Real regex, matched against the \emph{whole path}. \\
+\cmd|-print| & Print the path (the default action). \\
+\cmd|-delete| & Delete each file found. \\
+\cmd|-exec cmd {} \;| & Run \cmd|cmd| once per file; \cmd|{}| is replaced by the path, \cmd|\;| ends the command. \\
+\cmd|-exec cmd {} +| & Run \cmd|cmd| once with many paths (faster). \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash]
+$ find . -type f -mtime -2                 # files changed in the last 2 days
+$ find . -name "*.o" -delete               # clean object files
+$ find . -name "*.txt" -exec wc -l {} +    # line counts of every txt file
+$ find . -name "*.log" | xargs rm          # find | rm alone fails: rm ignores stdin
+\end{lstlisting}
+
+\begin{fixnote}[Why \texttt{-name "[0-9]\{4\}"} did not work]
+\cmd|-name| uses glob syntax, where \cmd|{4}| has no meaning, and \cmd|".*lab.*"| would mean ``starts
+with a literal dot''. Use \cmd|-name "[0-9][0-9][0-9][0-9]*"| or \cmd|-regex| for repetition.
+\end{fixnote}
+
+\begin{pitfall}[Quote find patterns too]
+\cmd|find . -name *.pdf| lets the shell expand \cmd|*.pdf| in the \emph{current} directory first.
+If exactly one pdf is here, find searches only for that name; if several are here, find errors.
+Always write \cmd|find . -name "*.pdf"|.
+\end{pitfall}
+
+\section{Summary}
+\begin{itemize}
+\item Text tools read lines (records) and often split them into fields: \cmd|cut| for fixed delimiters,
+      \cmd|paste| to join files side by side, \cmd|sort| (\cmd|-n -k -t -r|), \cmd|uniq| (after \cmd|sort|), \cmd|wc|, \cmd|rev|.
+\item Regular expressions describe sets of strings: anchors \cmd|^ $|, any character \cmd|.|, classes \cmd|[ ]|,
+      groups \cmd|( )|, alternation \cmd!|!, quantifiers \cmd|* + ? {n,m}|. BRE needs backslashes for \cmd!+ ? | ( ) { }!; ERE (\cmd|-E|) does not.
+\item \cmd|grep| finds lines (\cmd|-i -v -n -c -r -o -w -E|) and returns exit status 0 if it found something.
+\item \cmd|find| walks directories by name (globs), type, size, time and permissions, and can act with \cmd|-exec| or \cmd|-delete|.
+\item Quote every pattern so the shell does not expand it first.
+\end{itemize}

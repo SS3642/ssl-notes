@@ -1,0 +1,35 @@
+% ---------- Cover: course artwork, with the compiler's name added ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[inner sep=0pt,anchor=center] at (current page.center)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{cover.png}};
+  \node[anchor=north west,align=left,text=coverink,inner sep=0pt]
+    at ([xshift=2.3cm,yshift=-11.4cm]current page.north west)
+    {\Large\itshape Compiled by Sanidhya Saraf\\[6pt]
+     \large\upshape CS108 / CS104 \quad$\cdot$\quad IIT Bombay};
+\end{tikzpicture}
+\end{titlepage}
+
+% ---------- Inside title page ----------
+\thispagestyle{empty}
+\vspace*{3cm}
+\begin{center}
+{\fontsize{24}{30}\selectfont\bfseries\color{accent}Software Systems Lab Handbook}\\[8pt]
+{\large\color{purple}Structured and completed notes for CS108 / CS104, IIT Bombay}\\[30pt]
+{\large\itshape Compiled by Sanidhya Saraf}\\[4pt]
+{\normalsize\today}
+\end{center}
+\vspace{2cm}
+\begin{center}
+\begin{minipage}{0.78\textwidth}
+\small
+These notes cover the
+Unix command line, Bash, sed and awk, Git, Make and GDB, HTML, CSS and JavaScript, Python, NumPy,
+Matplotlib and \LaTeX, plus a full Pandas chapter that was not part of the course.
+
+Every command and output was run while writing. Companion Jupyter notebooks cover Python, NumPy,
+Matplotlib and Pandas.
+\end{minipage}
+\end{center}
+\clearpage

@@ -1,0 +1,158 @@
+% ---------------------------------------------------------------
+%  Preamble for the SSL Handbook
+%  Classic serif book style: steel-blue headings, purple accents,
+%  titled theorem-style boxes and left-bar "insight" boxes.
+% ---------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,inner=2.7cm,outer=2.7cm,top=2.8cm,bottom=2.8cm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array,booktabs,longtable,tabularx,multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,shadings}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+% ---------- colours ----------
+\definecolor{ink}{HTML}{1C1C1C}
+\definecolor{accent}{HTML}{2E86C1}      % steel blue: headings, titles, links
+\definecolor{accentlight}{HTML}{EAF2F8}
+\definecolor{purple}{HTML}{8E44AD}      % chapter labels, paragraph heads
+\definecolor{impcol}{HTML}{8E44AD}
+\definecolor{implight}{HTML}{F7F2FA}
+\definecolor{pitcol}{HTML}{A93226}
+\definecolor{pitlight}{HTML}{FBF3F2}
+\definecolor{fixcol}{HTML}{2E86C1}
+\definecolor{fixlight}{HTML}{F5F8FB}
+\definecolor{boxgray}{HTML}{F7F8FA}
+\definecolor{rulegray}{HTML}{C9CDD2}
+\definecolor{codebg}{HTML}{F8F9FA}
+\definecolor{codeframe}{HTML}{BFC5CC}
+\definecolor{kw}{HTML}{7D3C98}
+\definecolor{str}{HTML}{1E7B5A}
+\definecolor{cmt}{HTML}{7F8C8D}
+\definecolor{outbg}{HTML}{FFFFFF}
+\definecolor{navy}{HTML}{0B1D3A}
+\definecolor{coverink}{HTML}{1E2A47}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,linktoc=all,
+  pdftitle={Software Systems Lab Handbook},pdfauthor={Sanidhya Saraf}}
+
+% ---------- headings (all serif) ----------
+\titleformat{\part}[display]
+  {\centering\normalfont}
+  {\LARGE\bfseries\color{purple}Part \thepart}
+  {14pt}
+  {\Huge\bfseries\color{accent}}
+\titleformat{\chapter}[display]
+  {\normalfont\color{accent}}
+  {\hfill\Large\bfseries\color{purple}\chaptertitlename\ \thechapter}
+  {6pt}
+  {\titlerule[0.5pt]\vspace{10pt}\raggedright\fontsize{26}{31}\selectfont\bfseries}
+  [\vspace{6pt}{\titlerule[0.5pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\color{accent}}
+  {}
+  {0pt}
+  {\raggedright\fontsize{26}{31}\selectfont\bfseries}
+  [\vspace{6pt}{\titlerule[0.5pt]}]
+\titlespacing*{\chapter}{0pt}{30pt}{34pt}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{purple}}{}{0em}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries\color{purple}}{}{0em}{}
+\titlespacing*{\section}{0pt}{20pt}{9pt}
+\titlespacing*{\subsection}{0pt}{14pt}{6pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% ---------- running heads (book style) ----------
+\pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter.\ \ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ \ #1}}
+\fancyhf{}
+\fancyhead[LO]{\small\nouppercase{\rightmark}}
+\fancyhead[RO]{\small\thepage}
+\fancyhead[LE]{\small\thepage}
+\fancyhead[RE]{\small\nouppercase{\leftmark}}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- paragraphs and lists ----------
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt}
+
+% ---------- code ----------
+\lstdefinelanguage{JavaScript}{
+  keywords={break,case,catch,const,continue,debugger,default,delete,do,else,export,
+    finally,for,function,if,import,in,instanceof,let,new,of,return,switch,this,throw,
+    try,typeof,var,void,while,with,yield,null,undefined,true,false,class,async,await},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]', morestring=[b]", morestring=[b]`}
+\lstdefinelanguage{HTMLx}[]{HTML}{
+  morekeywords={html,head,title,body,h1,h2,h3,p,b,i,u,ins,del,s,sub,sup,ol,ul,li,dl,dt,dd,
+    a,img,table,thead,tbody,tfoot,tr,th,td,form,input,textarea,button,select,option,
+    div,span,br,hr,style,script,link,fieldset,legend,label},
+  morecomment=[s]{<!--}{-->}, tag=[s]}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  columns=fullflexible, keepspaces=true, breaklines=true,
+  breakatwhitespace=false, showstringspaces=false, upquote=true,
+  backgroundcolor=\color{codebg}, frame=leftline, framerule=1.6pt, rulecolor=\color{codeframe},
+  framesep=7pt, xleftmargin=9pt, xrightmargin=0pt, aboveskip=8pt, belowskip=8pt,
+  tabsize=4, literate={~}{{\textasciitilde}}1
+}
+\lstdefinestyle{out}{backgroundcolor=\color{outbg},frame=leftline,framerule=0.6pt,rulecolor=\color{rulegray},
+  basicstyle=\ttfamily\small\color{ink},keywordstyle=,stringstyle=,commentstyle=}
+
+% inline code: \cmd|...| (any delimiter works)
+\newcommand{\cmd}{\lstinline[basicstyle=\ttfamily\color{ink},keywordstyle=,stringstyle=,commentstyle=]}
+
+% ---------- boxes ----------
+% Titled box (like a theorem): the title sits on the top border.
+\tcbset{titledbox/.style={enhanced,breakable,colback=boxgray,colframe=rulegray,boxrule=0.5pt,arc=2pt,
+  left=7pt,right=7pt,top=7pt,bottom=5pt,fonttitle=\bfseries,
+  attach boxed title to top left={xshift=4mm,yshift=-2.6mm},
+  boxed title style={colback=white,colframe=white,boxrule=0pt,arc=0pt,left=3pt,right=3pt,top=0pt,bottom=0pt},
+  before skip=14pt,after skip=10pt}}
+% Left-bar box (like an INSIGHT note): coloured bar, small caps label, smaller text.
+\tcbset{barbox/.style={enhanced,breakable,frame hidden,colback=boxgray,boxrule=0pt,arc=0pt,
+  left=8pt,right=8pt,top=5pt,bottom=6pt,fontupper=\small,before skip=10pt,after skip=10pt}}
+
+\newtcolorbox{keyidea}[1][Key idea]{titledbox,coltitle=accent,title={#1}}
+\newtcolorbox{pitfall}[1][]{titledbox,coltitle=pitcol,colback=pitlight,
+  title={Pitfall\ifx\relax#1\relax\else: #1\fi}}
+\newtcolorbox{imp}[1][Important]{barbox,
+  borderline west={2.2pt}{0pt}{impcol},colback=implight,
+  before upper={{\color{impcol}\bfseries\footnotesize\MakeUppercase{$\bigstar$\ #1}}\par\smallskip}}
+\newtcolorbox{fixnote}[1][Note]{barbox,
+  borderline west={2.2pt}{0pt}{fixcol},colback=fixlight,
+  before upper={{\color{fixcol}\bfseries\footnotesize\MakeUppercase{#1}}\par\smallskip}}
+
+% ---------- tables ----------
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ---------- table of contents: wider number column for 13.10 etc. ----------
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{2.9em}}
+\makeatother
+
+% ---------- line breaking ----------
+\tolerance=2000
+\emergencystretch=3em

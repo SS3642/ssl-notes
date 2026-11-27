@@ -1,0 +1,71 @@
+\chapter{Same Idea, Different Tool}
+The course uses six languages that do overlapping things with different syntax. These tables collect the
+differences that cause most mistakes.
+
+\section{Indexing and strings}
+\begin{longtable}{@{}P{2.27cm}P{2.10cm}P{3.15cm}P{3.15cm}P{3.15cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{First index} & \textbf{Length} & \textbf{Substring} & \textbf{Split} \\ \midrule
+Bash & 0 & \cmd|${#s}| & \cmd|${s:i:n}| & \cmd|read -a arr <<< "$s"| \\
+awk & \textbf{1} & \cmd|length(s)| & \cmd|substr(s, i, n)| & \cmd|split(s, arr, sep)| \\
+Python & 0 & \cmd|len(s)| & \cmd|s[i:j]| & \cmd|s.split(sep)| \\
+JavaScript & 0 & \cmd|s.length| & \cmd|s.slice(i, j)| & \cmd|s.split(sep)| \\
+NumPy / Pandas & 0 & \cmd|a.shape|, \cmd|len(df)| & \cmd|a[i:j]|, \cmd|df.iloc[i:j]| & \cmd|s.str.split(sep)| \\
+\bottomrule
+\end{longtable}
+
+\section{Regex flavours}
+\begin{longtable}{@{}P{3.30cm}P{3.30cm}P{8.06cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{Default flavour} & \textbf{Notes} \\ \midrule
+\cmd|grep|, \cmd|sed| & BRE & \cmd!+ ? | ( ) { }! need a backslash; \cmd|-E| switches to ERE. No \cmd|\d|. \\
+\cmd|grep -E|, \cmd|sed -E|, awk, \cmd|[[ =~ ]]| & ERE & Specials work unescaped. No \cmd|\d|. \\
+\cmd|grep -P|, Python \cmd|re|, JavaScript & Perl-like & \cmd|\d \w \s|, lazy \cmd|*?|, look-arounds. \\
+Shell globs, \cmd|find -name| & not regex & \cmd|*|, \cmd|?|, \cmd|[ ]| only. \\
+\bottomrule
+\end{longtable}
+
+\section{Variables and scope}
+\begin{longtable}{@{}P{2.38cm}P{5.86cm}P{6.42cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{Default scope} & \textbf{How to localise / globalise} \\ \midrule
+Bash & Global, even inside functions & \cmd|local x| inside a function; \cmd|export| for child processes \\
+awk & Global & Extra function parameters act as locals \\
+Python & Local to the function if assigned there & \cmd|global x|, \cmd|nonlocal x| \\
+JavaScript & \cmd|let|/\cmd|const|: block; \cmd|var|: function; none: global & Always declare with \cmd|let| or \cmd|const| \\
+Make & Global & \cmd|=| recursive, \cmd|:=| simple, \cmd|?=| default, \cmd|override| \\
+\bottomrule
+\end{longtable}
+
+\section{Truth and exit codes}
+\begin{longtable}{@{}P{2.45cm}P{12.63cm}@{}}
+\toprule
+Bash & Exit status \cmd|0| means success (true); non-zero is failure (false). The opposite of C. \\
+awk, C & \cmd|0| and \cmd|""| are false; anything else is true. \\
+Python & \cmd|0|, \cmd|""|, \cmd|[]|, \cmd|{}|, \cmd|None| are falsy. \\
+JavaScript & \cmd|0|, \cmd|""|, \cmd|null|, \cmd|undefined|, \cmd|NaN|, \cmd|false| are falsy. \cmd|[]| and \cmd|{}| are truthy. \\
+NumPy / Pandas & \cmd|if array:| raises for more than one element; use \cmd|.any()| or \cmd|.all()|. \\
+\bottomrule
+\end{longtable}
+
+\section{Reference versus copy}
+\begin{longtable}{@{}P{2.38cm}P{6.23cm}P{6.05cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{Plain assignment} & \textbf{Copy} \\ \midrule
+Python & Same object (\cmd|b = a|) & \cmd|a.copy()|, \cmd|a[:]|, \cmd|copy.deepcopy(a)| \\
+JavaScript & Same object for arrays and objects & \cmd|[...a]|, \cmd|{...o}|, \cmd|structuredClone(a)| \\
+NumPy & Same object; slices are views & \cmd|a.copy()| \\
+Pandas & Same object; Copy-on-Write in pandas 3 & \cmd|df.copy()| \\
+Bash & Strings are always copied & (no references) \\
+\bottomrule
+\end{longtable}
+
+\section{Running other programs}
+\begin{longtable}{@{}P{2.45cm}P{12.63cm}@{}}
+\toprule
+Bash & \cmd|out=$(cmd)|, \cmd!cmd | other!, \cmd|$?| \\
+awk & \cmd|system("cmd")|, \cmd!"cmd" | getline x!, \cmd!print ... | "cmd"! \\
+Make & \cmd|$(shell cmd)| in variables; recipes are shell commands \\
+Python & \cmd|subprocess.run([...], capture_output=True, text=True)| \\
+\bottomrule
+\end{longtable}

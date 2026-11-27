@@ -1,0 +1,324 @@
+\chapter{The Web: HTML and CSS}
+
+\section{How the web works}
+\begin{center}
+\begin{tikzpicture}[font=\rmfamily\small,b/.style={draw=accent,fill=accentlight,rounded corners,minimum width=2.6cm,minimum height=1cm,align=center},ar/.style={-{Stealth},thick}]
+\node[b] (c) {Client\\(browser)};
+\node[b,right=5.2cm of c] (w) {Web server\\(speaks HTTP)};
+\node[b,right=1.8cm of w] (a) {Application\\server};
+\draw[ar] ([yshift=2mm]c.east) -- node[above,font=\ttfamily\scriptsize]{GET / POST / PUT / DELETE} ([yshift=2mm]w.west);
+\draw[ar] ([yshift=-2mm]w.west) -- node[below,font=\rmfamily\scriptsize]{response (HTML, CSS, JS, images)} ([yshift=-2mm]c.east);
+\draw[ar,<->] (w) -- node[above,font=\rmfamily\scriptsize]{calls} (a);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item The \textbf{web server} implements HTTP. The \textbf{application server} runs the programs that do the
+      ``business logic'' and generate pages.
+\item A \textbf{URL} has parts: \cmd|http://palantir.cse.iitb.ac.in:8080/abc/xyz/test.html| is
+      protocol \cmd|http|, host \cmd|palantir.cse...|, port \cmd|8080|, path \cmd|/abc/xyz/test.html|.
+\item \cmd|https| is HTTP over an encrypted connection. \cmd|file:///path| fetches from the local disk with no server.
+\item \cmd|http://localhost| talks to a server running on your own machine (you must start it; no Wi-Fi needed).
+\item \textbf{Embedded objects} (images, scripts, ads) appear on the page but need separate requests, possibly to other servers.
+\end{itemize}
+
+\section{HTML basics}
+HTML describes the \emph{structure} of what the server sends to the client.
+\begin{lstlisting}[language=HTMLx]
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>This is a demo</title>          <!-- text shown on the browser tab -->
+    <link rel="stylesheet" type="text/css" href="demostyle.css">
+  </head>
+  <body>
+    <h1>Main heading</h1>
+    <p>A paragraph with <b>bold</b>, <i>italic</i> and a line<br>break.</p>
+    <hr>                                    <!-- horizontal line, no closing tag -->
+  </body>
+</html>
+\end{lstlisting}
+
+\subsection{Text tags}
+\begin{longtable}{@{}P{4.15cm}P{10.93cm}@{}}
+\toprule
+\cmd|<h1>| \ldots \cmd|<h6>| & Headings, level 1 (largest) to 6. \\
+\cmd|<p>| & Paragraph. \\
+\cmd|<br>| (= \cmd|<br/>|) & Line break, no closing tag. \\
+\cmd|<hr>| (= \cmd|<hr/>|) & Horizontal rule, no closing tag. \\
+\cmd|<b>|, \cmd|<i>| & Bold, italic. \\
+\cmd|<u>| or \cmd|<ins>| & Underline (\cmd|ins| means ``inserted text''). \\
+\cmd|<s>| or \cmd|<del>| & Strikethrough (\cmd|del| means ``deleted text''). \\
+\cmd|<sub>|, \cmd|<sup>| & Subscript, superscript. \\
+\cmd|<em>|, \cmd|<strong>| & Emphasis, strong importance (italic and bold by default). \\
+\cmd|<!-- ... -->| & Comment. \\
+\cmd|&copy;| \cmd|&reg;| \cmd|&lt;| \cmd|&amp;| & Character entities: \textcopyright, \textregistered, $<$, \&. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Lists}
+\begin{lstlisting}[language=HTMLx]
+<ol>  <li>First item</li>  <li>Second</li>  </ol>      <!-- numbered -->
+<ul>  <li>First item</li>  <li>Second</li>  </ul>      <!-- bullets -->
+<dl>                                                  <!-- definition list -->
+  <dt>Title</dt>       <dd>Description</dd>
+</dl>
+\end{lstlisting}
+Lists can be nested; each nested level is indented further and \cmd|<ul>| changes its bullet style.
+
+\subsection{Links and images}
+\begin{lstlisting}[language=HTMLx]
+<a href="https://www.iitb.ac.in">absolute link</a>
+<a href="notes/page2.html">relative link</a>
+<a href="https://example.com" target="_blank">opens in a new tab</a>
+<h2 id="section-1">Section 1</h2>  ...  <a href="#section-1">Go to Section 1</a>
+<a href="mailto:someone@gmail.com">Email us</a>
+<img src="image.jpg" alt="text shown if the image does not load" width="200" height="100">
+\end{lstlisting}
+
+\subsection{Block versus inline}
+\begin{longtable}{@{}P{2.20cm}P{6.05cm}P{6.41cm}@{}}
+\toprule
+& \textbf{Block} & \textbf{Inline} \\ \midrule
+Behaviour & Starts on a new line, takes the full width & Flows inside a line of text \\
+Examples & \cmd|h1| \cmd|p| \cmd|ul| \cmd|ol| \cmd|li| \cmd|table| \cmd|form| \cmd|div| & \cmd|a| \cmd|b| \cmd|i| \cmd|em| \cmd|img| \cmd|span| \\
+Generic & \cmd|<div>|: groups content, no meaning of its own & \cmd|<span>|: an inline \cmd|div| \\
+\bottomrule
+\end{longtable}
+
+\subsection{Tables}
+\begin{lstlisting}[language=HTMLx]
+<table border="1">
+  <thead>
+    <tr> <th>Fruit</th> <th colspan="2">Quantity (kg)</th> </tr>
+  </thead>
+  <tbody>
+    <tr> <td rowspan="2">Mango</td> <td>Bought: 5</td> <td>Sold: 3</td> </tr>
+    <tr>                              <td>Bought: 2</td> <td>Sold: 2</td> </tr>
+  </tbody>
+  <tfoot> <tr> <td colspan="3">Totals</td> </tr> </tfoot>
+</table>
+\end{lstlisting}
+\begin{longtable}{@{}P{3.02cm}P{12.06cm}@{}}
+\toprule
+\cmd|<tr>| & Table row; contains cells. \\
+\cmd|<th>| / \cmd|<td>| & Header cell (bold and centred by default) / data cell. \\
+\cmd|<thead>| \cmd|<tbody>| \cmd|<tfoot>| & Group header, body and footer rows. \\
+\cmd|colspan| / \cmd|rowspan| & Attributes of \cmd|td| or \cmd|th| that merge cells across columns / rows. \\
+\cmd|border="1"| & Borders on the table and every cell. In CSS, \cmd|border-collapse: collapse| merges double borders. \\
+\bottomrule
+\end{longtable}
+
+\section{Forms}
+\begin{lstlisting}[language=HTMLx]
+<form id="reg" action="/submit" method="POST">
+  <fieldset>
+    <legend>Student details</legend>
+    <input type="text" name="user" placeholder="Name" required>
+    <input type="password" name="pwd">
+    <input type="radio" name="year" value="1" checked> First year
+    <input type="radio" name="year" value="2"> Second year
+    <input type="checkbox" name="lab" value="ssl"> SSL
+    <input type="file" name="cv" accept=".pdf,.docx">
+    <input type="hidden" name="token" value="abc123">
+    <textarea name="bio" rows="4" cols="40" placeholder="About you"></textarea>
+    <select name="fruit" id="fruit">
+      <option value="Apple">Apple</option>
+      <option value="Mango" selected>Mango</option>
+    </select>
+    <button type="submit">Send</button>
+    <button type="reset">Clear</button>
+    <button type="button" onclick="alert('This is a button')">Click me</button>
+  </fieldset>
+</form>
+\end{lstlisting}
+
+\begin{longtable}{@{}P{3.39cm}P{11.69cm}@{}}
+\toprule
+\cmd|action| / \cmd|method| & Where to send the data / HTTP method (\cmd|GET| puts data in the URL, \cmd|POST| in the request body). \\
+\cmd|name| & The key sent to the server with the value. Every control needs one. \\
+\cmd|type="text"| / \cmd|"password"| & Text box / text box that hides what is typed. \\
+\cmd|type="submit"| & Submit button; its \cmd|value| is the label on the button. \\
+\cmd|type="image"| & An image used as a submit button (\cmd|src|, \cmd|width|, \cmd|height| as for \cmd|img|). \\
+\cmd|type="radio"| & Pick exactly one: all radios in a group share the same \cmd|name| and have different \cmd|value|s. Once one is chosen you cannot unselect all. \cmd|checked| preselects. \\
+\cmd|type="checkbox"| & Any number can be checked. \\
+\cmd|type="file"| & File upload; \cmd|accept| restricts extensions. \\
+\cmd|type="hidden"| & Sent with the form but not shown or editable. \\
+\cmd|required| & The field must be filled before the form submits. \\
+\cmd|placeholder| & Grey hint text inside an empty field. \\
+\cmd|<textarea>| & Multi-line text; needs a closing tag; \cmd|rows| and \cmd|cols| set its size. \\
+\cmd|<button>| & Needs a closing tag; can contain text, images, other HTML. \cmd|type| is \cmd|submit| (default), \cmd|reset| (restore initial values) or \cmd|button| (does nothing unless JavaScript is attached, for example \cmd|onclick|). \\
+\cmd|<select>| / \cmd|<option>| & Drop-down list. \cmd|multiple| allows several choices and shows a list box. In JS, \cmd|.value| gives the selected value and \cmd|.selectedOptions| all of them. \\
+\cmd|<fieldset>| / \cmd|<legend>| & Group related controls with a border / caption for the group. \\
+\bottomrule
+\end{longtable}
+
+\section{CSS}
+\begin{keyidea}
+CSS decides how elements \emph{look}. A rule is \cmd|selector { property: value; ... }|.
+When several rules set the same property, the \textbf{more specific} rule wins (inline style $>$ id $>$ class $>$ tag),
+and between equally specific rules the \textbf{later} one wins. That is the ``cascade''.
+\end{keyidea}
+
+\subsection{Three places to write CSS}
+\begin{lstlisting}[language=HTMLx]
+<p style="color:red; font-size:200%">inline: this element only</p>
+
+<head>
+  <style>                       /* internal: whole page */
+    p, h3, h1 { color: blue; background-color: yellow; }
+  </style>
+  <link rel="stylesheet" type="text/css" href="demostyle.css">  <!-- external file -->
+</head>
+\end{lstlisting}
+
+\begin{fixnote}[Which one wins?]
+An inline \cmd|style| attribute beats
+both. Between a \cmd|<style>| block and a \cmd|<link>|ed file, with equally specific selectors, the one that
+appears \emph{later} in the page wins; the \cmd|<style>| block usually comes after the \cmd|<link>|, which is
+why it seemed to win. Example: if \cmd|<style>| makes paragraphs blue and one \cmd|<p style="color:red">|
+exists, that paragraph is red.
+\end{fixnote}
+
+\subsection{Selectors}
+\begin{longtable}{@{}P{3.39cm}P{11.69cm}@{}}
+\toprule
+\cmd|p| & Every \cmd|<p>|. \\
+\cmd|p, h1| & Every \cmd|<p>| and every \cmd|<h1>|. \\
+\cmd|#main-header| & The element with \cmd|id="main-header"|. An id must be \textbf{unique} and should start with a letter or \cmd|_|. \\
+\cmd|.intro| & Every element with \cmd|class="intro"|. A class can be given to many elements, and one element can have several classes. \\
+\cmd|div p| & Every \cmd|<p>| anywhere inside a \cmd|<div>| (descendant). \\
+\cmd|li::marker| & Pseudo-element: the bullet or number of list items. \\
+\cmd|a:hover| & Pseudo-class: a link while the mouse is over it. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Common properties}
+\begin{longtable}{@{}P{3.58cm}P{11.50cm}@{}}
+\toprule
+\cmd|color|, \cmd|background-color| & Text colour, background colour. \\
+\cmd|font-family| & Font, with fallbacks: \cmd|font-family: Georgia, serif;|. \\
+\cmd|font-size| & In \cmd|px|, \cmd|%|, or \cmd|em| (\cmd|1.5em| = 150\% of the parent's size). \\
+\cmd|font-weight| & \cmd|400| normal, \cmd|700| bold. \\
+\cmd|font-style| & \cmd|normal|, \cmd|italic|, \cmd|oblique|. \\
+\cmd|line-height| & \cmd|1.5| means 1.5 times the font size. \\
+\cmd|text-align| & \cmd|left|, \cmd|right|, \cmd|center|, \cmd|justify|. \cmd|text-align-last| aligns only the last line. \\
+\cmd|text-decoration| & \cmd|underline|, \cmd|overline|, \cmd|line-through|, \cmd|none|. \\
+\cmd|text-transform| & \cmd|uppercase|, \cmd|lowercase|, \cmd|capitalize|. \\
+\cmd|text-indent| & Indent the first line of a block. \\
+\cmd|letter-spacing| / \cmd|word-spacing| & Extra space between characters / words, on top of the default (useful for all-caps headings). \\
+\cmd|list-style-type| & \cmd|ul|: \cmd|disc|, \cmd|circle|, \cmd|square|. \cmd|ol|: \cmd|decimal|, \cmd|decimal-leading-zero|, \cmd|lower-roman|, \cmd|upper-roman|, \cmd|lower-alpha|, \cmd|upper-alpha|. Both: \cmd|none|. \\
+\cmd|list-style-position| & \cmd|inside|: marker inside the item box, text wraps under it. \cmd|outside| (default): text does not wrap under the marker. \\
+\cmd|border| & \cmd|border: 1px solid black;| \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=HTMLx]
+li::marker { color: red; font-size: 1.5em; }
+ol.roman   { list-style-type: upper-roman; }
+\end{lstlisting}
+
+\subsection{The box model}
+\begin{center}
+\begin{tikzpicture}[font=\rmfamily\small]
+\draw[fill=implight,draw=impcol] (0,0) rectangle (8,4); \node at (4,3.7) {margin (space to other elements)};
+\draw[fill=codeframe,draw=ink] (0.6,0.5) rectangle (7.4,3.3); \node at (4,3.0) {border};
+\draw[fill=fixlight,draw=fixcol] (0.9,0.8) rectangle (7.1,2.75); \node at (4,2.45) {padding};
+\draw[fill=accentlight,draw=accent] (2,1.05) rectangle (6,2.1); \node at (4,1.55) {content};
+\end{tikzpicture}
+\end{center}
+Every element is a box: content, then padding (inside the border), then the border, then margin (outside).
+
+\subsection{Units and the display property}
+\begin{longtable}{@{}P{3.20cm}P{11.88cm}@{}}
+\toprule
+\cmd|px| & Screen pixels: fixed size. \\
+\cmd|%| & Relative to the parent (width of the parent for \cmd|width|, parent font size for \cmd|font-size|). \\
+\cmd|em| / \cmd|rem| & Relative to the element's own font size / the root (\cmd|<html>|) font size. \cmd|2em| is twice the current text size. \\
+\cmd|vw| / \cmd|vh| & 1\% of the browser window's width / height. \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{@{}P{3.59cm}P{11.48cm}@{}}
+\toprule
+\cmd|display: block| & New line, full available width; \cmd|width|, \cmd|height|, margins all apply. \\
+\cmd|display: inline| & Flows with text; \cmd|width| and \cmd|height| are ignored. \\
+\cmd|display: inline-block| & Flows with text but accepts \cmd|width| and \cmd|height| (buttons, badges). \\
+\cmd|display: none| & Removed from the page entirely (JS often toggles this to show or hide things). \\
+\cmd|display: flex| & The element becomes a flex container that lays out its children (next section). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Flexbox}
+\begin{keyidea}
+Flexbox lays out the \textbf{children} of one container along a line. Set \cmd|display: flex| on the
+\emph{container}; the direct children become \emph{flex items}. There are two axes: the \textbf{main axis} (the
+direction items are placed, horizontal by default) and the \textbf{cross axis} (perpendicular to it).
+\end{keyidea}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,it/.style={draw=accent,fill=accentlight,minimum width=1.4cm,minimum height=0.9cm}]
+\draw[rulegray,rounded corners=2pt] (0,0) rectangle (9,2.2);
+\node[anchor=north west,font=\footnotesize\ttfamily] at (0.1,2.15) {.container \{ display: flex; \}};
+\node[it] at (1.0,0.9) {1}; \node[it] at (2.6,0.9) {2}; \node[it] at (4.2,0.9) {3};
+\draw[-{Stealth},thick,purple] (0.3,-0.35) -- node[below,font=\footnotesize]{main axis (flex-direction: row)} (8.7,-0.35);
+\draw[-{Stealth},thick,purple] (9.35,2.0) -- node[right,font=\footnotesize,align=left]{cross\\axis} (9.35,0.2);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Properties on the container.}
+\begin{longtable}{@{}P{3.49cm}P{5.05cm}P{6.12cm}@{}}
+\toprule
+\textbf{Property} & \textbf{Values} & \textbf{Effect} \\ \midrule
+\cmd|flex-direction| & \cmd|row| (default), \cmd|column|, \cmd|row-reverse|, \cmd|column-reverse| & Chooses the main axis. With \cmd|column|, items stack vertically. \\
+\cmd|justify-content| & \cmd|flex-start|, \cmd|center|, \cmd|flex-end|, \cmd|space-between|, \cmd|space-around|, \cmd|space-evenly| & Distributes items along the \textbf{main} axis. \\
+\cmd|align-items| & \cmd|stretch| (default), \cmd|center|, \cmd|flex-start|, \cmd|flex-end| & Aligns items on the \textbf{cross} axis. \\
+\cmd|flex-wrap| & \cmd|nowrap| (default), \cmd|wrap| & Whether items may move to a new line when they do not fit. \\
+\cmd|gap| & a length, e.g. \cmd|1rem| & Space between items (instead of margins on each item). \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Properties on the items.}
+\begin{longtable}{@{}P{3.59cm}P{11.48cm}@{}}
+\toprule
+\cmd|flex-grow: 1| & Share of leftover space this item takes. Two items with \cmd|1| and \cmd|2| split it 1:2. \\
+\cmd|flex-shrink: 0| & Do not shrink below the basis when space is short. \\
+\cmd|flex-basis: 200px| & Starting size along the main axis before growing or shrinking. \\
+\cmd|flex: 1| & Shorthand for grow 1, shrink 1, basis 0: all \cmd|flex: 1| items get equal widths. \\
+\cmd|align-self| & Overrides \cmd|align-items| for one item. \\
+\cmd|order: 2| & Changes visual order without changing the HTML. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=HTMLx]
+<style>
+  .navbar  { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .center  { display: flex; justify-content: center; align-items: center; height: 300px; }
+  .cards   { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cards > div { flex: 1 1 200px; }          /* grow, shrink, start at 200px: a responsive grid */
+</style>
+<nav class="navbar"> <b>SSL</b> <span>Labs</span> <span>Quizzes</span> </nav>
+<div class="center"> <p>Perfectly centred</p> </div>
+\end{lstlisting}
+
+\begin{imp}[Centring, the three standard ways]
+\begin{itemize}
+\item Text inside a block: \cmd|text-align: center|.
+\item A block with a known width, horizontally: \cmd|width: 400px; margin: 0 auto;| (\cmd|auto| splits the free
+      space equally between the left and right margins, so it needs a width that is smaller than the parent).
+\item Anything, both ways: make the parent \cmd|display: flex; justify-content: center; align-items: center;|
+      and give the parent a height.
+\end{itemize}
+\end{imp}
+
+\section{Summary}
+\begin{itemize}
+\item The browser requests a URL over HTTP; the server returns HTML, which references CSS, JS and images that
+      are fetched separately.
+\item HTML gives \textbf{structure}: headings, paragraphs, lists, links, images, tables and forms. Block elements
+      stack; inline elements flow in text; \cmd|div| and \cmd|span| are the generic containers.
+\item Forms send \cmd|name=value| pairs to \cmd|action| with \cmd|method| GET or POST.
+\item CSS gives \textbf{appearance}: a selector picks elements, declarations set properties, and the cascade picks
+      the most specific (then the latest) rule.
+\item Every element is a box (content, padding, border, margin); \cmd|display| decides how boxes flow, and
+      flexbox arranges children along a main and a cross axis.
+\end{itemize}

@@ -1,0 +1,20 @@
+name: Build handbook
+
+on:
+  push:
+    paths: ["latex/**"]
+  workflow_dispatch:
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: latex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SSL-Handbook
+          path: latex/main.pdf

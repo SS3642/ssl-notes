@@ -1,0 +1,410 @@
+\chapter{Python Essentials}
+
+\begin{keyidea}
+Python is \textbf{interpreted}: the interpreter runs the source directly and no separate executable is
+produced. Variables are \textbf{labels on objects}, not boxes, so \cmd|=| never copies. The runnable
+companion for this chapter is \cmd|notebooks/01_python_essentials.ipynb|.
+\end{keyidea}
+
+\section{Printing, comments, variables}
+\begin{lstlisting}[language=Python]
+# single-line comment
+"""A triple-quoted string on its own is used as a multi-line comment / docstring."""
+print("a", "b", sep="-", end="!\n")    # a-b!     defaults: sep=" ", end="\n"
+x = 3.14159; big = 1234567
+print(f"{x:.1f} {big:,} {x=}")         # 3.1 1,234,567 x=3.14159
+n = int("42"); f = float("2.5"); s = str(10)    # casting; no declarations needed
+name = input("Name: ")                 # always returns a str
+\end{lstlisting}
+
+\section{Operators}
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|/| & True division, always a \cmd|float|: \cmd|7/2| is \cmd|3.5|. \\
+\cmd|//| & Floor division: \cmd|7//2| is \cmd|3|, \cmd|-7//2| is \cmd|-4| (rounds down, not toward zero). \\
+\cmd|%|, \cmd|**| & Remainder, power. \\
+\cmd|and or not| & Logical operators (words, not \cmd+&& || !+). \\
+\cmd+& | ^ ~+ & Bitwise AND, OR, XOR, NOT. \\
+\cmd|a << b| & Left shift: $a \times 2^{b}$ (\cmd|5 << 2| is 20). \\
+\cmd|a >> b| & Right shift: $\lfloor a / 2^{b} \rfloor$ (\cmd|20 >> 2| is 5). \\
+\cmd|==| vs \cmd|is| & Equal value vs the same object. Use \cmd|x is None|, \cmd|is True|, \cmd|is False|. \\
+\cmd|in|, \cmd|not in| & Membership in strings, lists, sets, dict keys. \\
+\bottomrule
+\end{longtable}
+
+\section{Strings}
+Strings are \textbf{immutable} sequences. Quotes: \cmd|'..'|, \cmd|".."|, multi-line \cmd|'''..'''| or \cmd|"""..."""|.
+\begin{longtable}{@{}P{4.34cm}P{10.74cm}@{}}
+\toprule
+\cmd|a + b|, \cmd|a * 3| & Concatenate, repeat. \\
+\cmd|a[0]|, \cmd|a[-1]| & Indexing; negative counts from the end. \\
+\cmd|a[2:5]|, \cmd|a[2:5:2]|, \cmd|a[::-1]| & Slice indices 2 to 4; with step 2; reversed. Out-of-range slices give \cmd|""|, not an error. \\
+\cmd|a.upper()|, \cmd|a.lower()| & Case (return new strings). \\
+\cmd|a.strip()| & Remove leading and trailing whitespace including \cmd|\n|. \\
+\cmd|a.replace("l", "j")| & Replace \emph{all} occurrences. \\
+\cmd|a.find("x")| & Index of first match or \cmd|-1| (\cmd|index| raises instead). \\
+\cmd|a.split(",")| & List of pieces. \cmd|a.split()| splits on any whitespace run. \\
+\cmd|",".join(lst)| & Join a list of \emph{strings}. \\
+\cmd|a.startswith("he")|, \cmd|a.endswith(".py")| & Prefix / suffix tests. \\
+\cmd|a.isdigit()|, \cmd|a.isalpha()|, \cmd|a.isalnum()| & Character-class tests on the whole string. \\
+\cmd|a.count("a")|, \cmd|a.title()|, \cmd|a.zfill(3)| & Count occurrences; Title Case; pad with zeros (\cmd|"5"| $\to$ \cmd|"005"|). \\
+\cmd|a.split("-", 1)| & Split at most once: \cmd|"a-b-c"| $\to$ \cmd|['a', 'b-c']|. \\
+\cmd|a[0] = "H"| & \cmd|TypeError|: strings cannot be changed in place. Build a new one. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Format specifications in f-strings}
+The part after \cmd|:| inside \cmd|{ }| controls formatting. With \cmd|x = 3.14159|:
+\begin{longtable}{@{}P{3.88cm}P{3.30cm}P{7.47cm}@{}}
+\toprule
+\textbf{Code} & \textbf{Output} & \textbf{Meaning} \\ \midrule
+\cmd|f"{x:.2f}"| & \cmd|3.14| & 2 decimal places. \\
+\cmd|f"{x:8.2f}"| & \cmd|    3.14| & Width 8, right-aligned (numbers default to right). \\
+\cmd|f"{x:<8.2f}"| & \cmd|3.14    | & Left-aligned; \cmd|^| centres. \\
+\cmd|f"{42:05d}"| & \cmd|00042| & Integer padded with zeros to width 5. \\
+\cmd|f"{1234567:,}"| & \cmd|1,234,567| & Thousands separator. \\
+\cmd|f"{0.256:.1%}"| & \cmd|25.6%| & Percentage. \\
+\cmd|f"{1e6:.2e}"| & \cmd|1.00e+06| & Scientific notation. \\
+\cmd|f"{255:x}"|, \cmd|f"{255:b}"| & \cmd|ff|, \cmd|11111111| & Hexadecimal, binary. \\
+\cmd|f"{x=}"| & \cmd|x=3.14159| & Name and value (handy for debugging). \\
+\bottomrule
+\end{longtable}
+
+\section{Control flow}
+\begin{lstlisting}[language=Python]
+if x > 0:
+    kind = "positive"
+elif x == 0:
+    kind = "zero"
+else:
+    kind = "negative"
+
+for i in range(2, 10, 3):     # range(start, stop, step): 2 5 8  (stop excluded)
+    if i == 5:
+        continue              # break and continue behave as in C++
+for ch in "abc": print(ch)    # for works on any iterable
+while n > 0:
+    n -= 1
+def todo():
+    pass                      # an empty block is a syntax error; pass does nothing
+\end{lstlisting}
+
+\subsection{Truthiness and loop patterns}
+In an \cmd|if| or \cmd|while|, these count as \textbf{false}: \cmd|False|, \cmd|None|, \cmd|0|, \cmd|0.0|,
+\cmd|""|, \cmd|[]|, \cmd|()|, \cmd|{}|, \cmd|set()|. Everything else is true, including \cmd|"0"| and \cmd|[0]|.
+So \cmd|if lst:| means ``if the list is not empty''.
+
+\begin{lstlisting}[language=Python]
+for i, name in enumerate(names, start=1):    # index and item together
+    print(i, name)
+for name, mark in zip(names, marks):         # walk two lists in step (stops at the shorter)
+    print(name, mark)
+for key, value in d.items():                 # dict: keys and values
+    ...
+for x in reversed(lst): ...                  # backwards without copying
+for i in range(len(lst) - 1, -1, -1): ...    # backwards by index
+
+for n in nums:                               # for ... else: the else runs only if no break happened
+    if n < 0:
+        print("found a negative"); break
+else:
+    print("all non-negative")
+\end{lstlisting}
+
+\section{Collections}
+\begin{longtable}{@{}P{1.72cm}P{2.25cm}P{1.90cm}P{2.07cm}P{5.87cm}@{}}
+\toprule
+\textbf{Type} & \textbf{Literal} & \textbf{Ordered} & \textbf{Mutable} & \textbf{Duplicates} \\ \midrule
+list & \cmd|[1, 2]| & yes (indexed) & yes & allowed \\
+tuple & \cmd|(1, 2)| & yes (indexed) & \textbf{no} & allowed \\
+set & \cmd|{1, 2}| & \textbf{no} & yes & \textbf{not allowed} \\
+dict & \cmd|{"k": 1}| & yes (insertion order, Python 3.7+) & yes & keys unique (a repeated key overwrites) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Lists}
+\begin{longtable}{@{}P{5.09cm}P{9.99cm}@{}}
+\toprule
+\cmd|len(a)|, \cmd|a[-1]|, \cmd|a[1:3]| & Length, last item, slice (a new list). \\
+\cmd|a[1:3] = ["mango", "watermelon"]| & Slice assignment replaces items 1 and 2. \\
+\cmd|a[1:2] = ["m", "w"]| & Replaces 1 item with 2: the list \emph{grows}. \\
+\cmd|a[1:3] = ["w"]| & Replaces 2 items with 1: the list \emph{shrinks}. \\
+\cmd|append(x)|, \cmd|insert(2, x)| & Add at the end / before index 2 (in place). \\
+\cmd|extend(b)| & Append all of \cmd|b| in place. \cmd|a + b| makes a new list instead. \\
+\cmd|remove(x)| & Remove the first occurrence; \cmd|ValueError| if absent. \\
+\cmd|pop()|, \cmd|pop(1)| & Remove and \emph{return} the last item / item 1. \\
+\cmd|del a[0]|, \cmd|del a| & Delete an item / delete the name itself. \\
+\cmd|sort(key=..., reverse=True)| & Sort \textbf{in place}, returns \cmd|None|. \cmd|sorted(a)| returns a new list. \\
+\cmd|reverse()|, \cmd|copy()|, \cmd|clear()| & In-place reverse, shallow copy, empty it. \\
+\cmd|count(x)|, \cmd|index(x)| & Occurrences of \cmd|x|; index of the first one. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Tuples}
+\begin{lstlisting}[language=Python]
+t = ("apple", "banana")
+one = ("orange",)            # one-element tuple NEEDS the comma; ("orange") is just a str
+y = list(t); y[1] = "kiwi"; t = tuple(y)   # to "change" a tuple, convert, edit, convert back
+t2 = t + ("cherry",)         # concatenation makes a new tuple
+first, *mid, last = range(6) # unpacking: 0, [1, 2, 3, 4], 5
+t.count("apple"); t.index("kiwi")
+\end{lstlisting}
+Indexing and slicing work; slice \emph{assignment} does not (immutable).
+
+\subsection{Sets}
+\begin{longtable}{@{}P{5.28cm}P{9.80cm}@{}}
+\toprule
+\cmd|s.add(x)|, \cmd|s.update(lst)| & Add one / add many. \\
+\cmd|s.remove(x)| / \cmd|s.discard(x)| & Remove; \cmd|remove| raises \cmd|KeyError| if absent, \cmd|discard| does not. \\
+\cmd|s.pop()| & Remove and return an arbitrary element. \\
+\cmd+a | b+, \cmd|a.union(b)| & Union (new set). \cmd|a.update(b)| does it in place. \\
+\cmd|a & b|, \cmd|a.intersection(b)| & Intersection. \cmd|intersection_update| in place. \\
+\cmd|a - b|, \cmd|a.difference(b)| & Difference. \cmd|difference_update| in place. \\
+\cmd|a ^ b|, \cmd|symmetric_difference| & In exactly one of them. \\
+\cmd|issubset|, \cmd|issuperset|, \cmd|isdisjoint| & Relations. \\
+\bottomrule
+\end{longtable}
+No indexing. Elements must be hashable: lists and dicts cannot be set members (\cmd|TypeError: unhashable type: 'list'|); use tuples.
+
+\subsection{Dictionaries}
+\begin{longtable}{@{}P{5.28cm}P{9.80cm}@{}}
+\toprule
+\cmd|d["k"]| & Value; \cmd|KeyError| if the key is missing. \\
+\cmd|d.get("k")|, \cmd|d.get("k", 0)| & Value, or \cmd|None| / a default if missing. \\
+\cmd|d["k"] = v| & Add or change. \\
+\cmd|"k" in d| & Membership tests \textbf{keys}. \\
+\cmd|keys()|, \cmd|values()|, \cmd|items()| & Views of keys, values, \cmd|(key, value)| pairs. \\
+\cmd|pop("k")| & Remove the key and return its value. \\
+\cmd|popitem()| & Remove and return the \emph{last inserted} pair. \\
+\cmd|del d["k"]|, \cmd|del d|, \cmd|clear()| & Remove a key, the whole name, all items. \\
+\cmd|setdefault("age", 30)| & Return \cmd|d["age"]| if present, else set it to 30 and return 30. \\
+\cmd+d1 | d2+ & Merge into a new dict; on equal keys \cmd|d2| wins. \\
+\cmd|dict(zip(keys, values))| & Build from two lists. \cmd|dict(name="Bob", score=99)| uses keyword names as string keys. \\
+\bottomrule
+\end{longtable}
+
+\begin{fixnote}
+\cmd|dict.pop| needs a key (\cmd|pop()| raises
+\cmd|TypeError|); the method that removes the last inserted pair is \cmd|popitem()|.
+\end{fixnote}
+
+\section{Membership: \texttt{in} and \texttt{not in}}
+\cmd|x in c| is \cmd|True| if \cmd|x| is found in the container \cmd|c|; \cmd|x not in c| is its negation
+(prefer it to \cmd|not x in c|). What ``found'' means depends on the type:
+\begin{longtable}{@{}P{3.08cm}P{4.23cm}P{4.42cm}P{2.50cm}@{}}
+\toprule
+\textbf{Container} & \textbf{Checks} & \textbf{Example} & \textbf{Speed} \\ \midrule
+\cmd|str| & a \textbf{substring} & \cmd|"ell" in "hello"| is \cmd|True|; \cmd|"" in "abc"| is \cmd|True| & scan, $O(n)$ \\
+\cmd|list|, \cmd|tuple| & an element equal to \cmd|x| & \cmd|2 in [1, 2, 3]|; \cmd|[1] in [[1], [2]]| & scan, $O(n)$ \\
+\cmd|range| & a value in the sequence & \cmd|3 in range(0, 10, 3)| is \cmd|True|, \cmd|4| is not & computed, $O(1)$ \\
+\cmd|set| & an element (by hash) & \cmd|"a" in {"a", "b"}| & hash, $O(1)$ \\
+\cmd|dict| & a \textbf{key} only & \cmd|"a" in {"a": 1}| is \cmd|True|, \cmd|1 in {"a": 1}| is \cmd|False| & hash, $O(1)$ \\
+\cmd|dict.values()| & a value & \cmd|1 in d.values()| & scan, $O(n)$ \\
+\cmd|dict.items()| & a \cmd|(key, value)| pair & \cmd|("a", 1) in d.items()| & hash, $O(1)$ \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=Python]
+if word not in seen:           # the classic "first time I see it" test
+    seen.add(word)
+vowels = sum(ch in "aeiou" for ch in text)     # True counts as 1
+if ext in {".png", ".jpg", ".gif"}:            # a set literal: fast and readable
+    ...
+\end{lstlisting}
+
+\begin{imp}[Use a set for repeated membership tests]
+Checking \cmd|x in big_list| inside a loop is $O(n)$ each time, so the loop is $O(n^2)$. Convert once,
+\cmd|big = set(big_list)|, and every test becomes $O(1)$. The same idea is why dictionary lookups are fast.
+\end{imp}
+
+Your own classes support \cmd|in| by defining \cmd|__contains__(self, x)| (or, failing that, \cmd|__iter__|).
+
+\section{Comprehensions}
+\begin{lstlisting}[language=Python]
+squares = [x**2 for x in range(5)]                       # [0, 1, 4, 9, 16]
+evens   = [x for x in range(10) if x % 2 == 0]           # filter at the END
+labels  = ["Even" if x % 2 == 0 else "Odd" for x in range(4)]   # if-else at the FRONT
+nums    = [int(x) for x in ["1", "2", "3"]]              # convert a list of strings
+uniq    = {x % 3 for x in range(10)}                     # set comprehension: {0, 1, 2}
+inv     = {v: k for k, v in d.items()}                   # dict comprehension
+matrix  = [[1, 2], [3, 4], [5, 6]]
+flat    = [item for row in matrix for item in row]       # loops in the same order as nested for
+\end{lstlisting}
+
+\section{Built-in functions}
+\begin{longtable}{@{}P{4.71cm}P{10.37cm}@{}}
+\toprule
+\cmd|round(x, n)|, \cmd|abs(x)|, \cmd|pow(x, y)| & Round to $n$ decimals, absolute value, power. \\
+\cmd|sum(it)|, \cmd|min(it)|, \cmd|max(it)| & On any iterable. On a dict they look at the \emph{keys}. \\
+\cmd|len|, \cmd|list|, \cmd|tuple|, \cmd|set|, \cmd|dict| & Size and conversions. \\
+\cmd|sorted(it, key=f, reverse=False)| & New sorted list from any iterable; for a dict, sorted keys. \\
+\cmd|zip(a, b)|, \cmd|enumerate(a)| & Pairs; \cmd|(index, item)| pairs. \\
+\cmd|map(f, it)|, \cmd|filter(f, it)| & Lazy transform / select. \\
+\bottomrule
+\end{longtable}
+
+\section{Functions}
+\begin{lstlisting}[language=Python]
+def my_function(a, b=10, *args, **kwargs):
+    return a, b, args, kwargs
+
+my_function(1, 2, 3, name="Dravid", age=25)
+# (1, 2, (3,), {'name': 'Dravid', 'age': 25})   args is a tuple, kwargs a dict
+nums = [1, 2, 3]
+my_function(nums)        # passes ONE argument: the list
+my_function(*nums)       # unpacks: a=1, b=2, args=(3,)
+
+mul   = lambda a, b: a * b          # small anonymous function
+greet = lambda name: print(f"Hi {name}")
+sorted(words, key=lambda w: len(w))
+\end{lstlisting}
+
+\begin{pitfall}[Mutable default arguments]
+Defaults are created \textbf{once}, when \cmd|def| runs. \cmd|def f(x, acc=[])| keeps the same list across calls.
+Use \cmd|acc=None| and create the list inside.
+\end{pitfall}
+
+\subsection{Scope: LEGB}
+A name is looked up in the \textbf{L}ocal scope, then \textbf{E}nclosing functions, then \textbf{G}lobal (module),
+then \textbf{B}uilt-in.
+\begin{itemize}
+\item Any assignment to a name inside a function makes it local for the \emph{whole} function. Reading it before
+      the assignment gives \cmd|UnboundLocalError|.
+\item \cmd|global x| makes assignments go to the module-level \cmd|x|; after that the function never has a local \cmd|x|.
+\item \cmd|nonlocal x| refers to the nearest enclosing function's \cmd|x|.
+\item A name cannot be both a parameter and \cmd|global| (\cmd|SyntaxError|).
+\end{itemize}
+
+\section{Mutability and aliasing}
+\begin{imp}[The one rule]
+\cmd|=| only moves a label. \textbf{Rebinding} (\cmd|a = ...|) never affects other labels. \textbf{Mutating}
+(\cmd|a.append|, \cmd|a[0] = ...|, \cmd|a += [..]| on a list) changes the shared object, so every label sees it.
+Immutable types (\cmd|int float bool str tuple|) can only be rebound.
+\end{imp}
+
+\begin{longtable}{@{}P{4.58cm}P{2.75cm}P{7.33cm}@{}}
+\toprule
+\textbf{After \cmd|b = a|} & \textbf{New object?} & \textbf{Does \cmd|b| see it?} \\ \midrule
+\cmd|a = a + [3]| & yes & no \\
+\cmd|a += [3]| (list) & no & \textbf{yes} \\
+\cmd|a.append(3)|, \cmd|a[0] = 9| & no & \textbf{yes} \\
+\cmd|a += 1| (int), \cmd|s += "!"| (str) & yes & no \\
+\cmd|c = a[:]| or \cmd|a.copy()| & yes (shallow) & later changes to \cmd|c| are not seen by \cmd|a| \\
+\bottomrule
+\end{longtable}
+
+\begin{itemize}
+\item Function arguments work the same way: the parameter is one more label. \cmd|L.append(4)| inside a function
+      changes the caller's list; \cmd|L = [0]| does not; \cmd|L[:] = [0]| does.
+\item \cmd|[[0] * 3] * 3| repeats one inner list three times. Use \cmd|[[0] * 3 for _ in range(3)]|.
+\item A tuple holding a list is still partly mutable: \cmd|t[1].append(3)| works.
+\end{itemize}
+
+\section{Modules and the standard library}
+\begin{lstlisting}[language=Python]
+import numpy as np
+import matplotlib.pyplot as plt            # same as: from matplotlib import pyplot as plt
+import math_operations                     # your own file math_operations.py
+print(math_operations.add(5, 3))
+from math_operations import add            # now add(5, 3) works directly
+\end{lstlisting}
+The standard library ships with Python: \cmd|math|, \cmd|os|, \cmd|sys|, \cmd|random|, \cmd|datetime|, \cmd|re|,
+\cmd|subprocess|, \cmd|collections|, \cmd|itertools|, \cmd|csv|, \cmd|json|.
+
+\subsection{re: regular expressions}
+\begin{lstlisting}[language=Python]
+import re
+text = "mail kc@gmail.com or s.s@iitb.ac.in"
+pattern = r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"   # r"" = raw string
+re.findall(pattern, text)       # ['kc@gmail.com', 's.s@iitb.ac.in']  all non-overlapping matches
+re.sub(r"\d+", "#", "a1b22")    # 'a#b#'
+m = re.search(r"(\w+)@(\w+)", text); m.group(1), m.group(2)    # ('kc', 'gmail')
+\end{lstlisting}
+
+\subsection{sys and subprocess}
+\begin{lstlisting}[language=Python]
+import sys
+print(sys.argv)          # ['script.py', 'arg1', ...]; sys.argv[0] is the script name
+sys.exit(1)              # exit with a status, like exit 1 in bash
+
+import subprocess
+result = subprocess.run(["grep", "hello", "test.txt"], capture_output=True, text=True)
+result.returncode, result.stdout, result.stderr
+subprocess.run(["bash", "script.sh"], check=True)   # raises CalledProcessError on failure
+\end{lstlisting}
+
+\section{Files}
+\begin{lstlisting}[language=Python]
+with open("file.txt", "r") as f:        # 'with' closes the file automatically
+    for line in f:                       # iterate line by line (each keeps its '\n')
+        print(line.strip())
+
+f = open("file.txt"); data = f.read(); f.close()   # read(): whole file as one string
+lines = open("file.txt").readlines()               # list of lines
+first = open("file.txt").readline()                # one line
+
+with open("out.txt", "w") as f:          # "w" truncates, "a" appends
+    f.write("one line\n")                # write() does NOT add '\n'
+    f.writelines(["a\n", "b\n"])         # neither does writelines()
+\end{lstlisting}
+
+\section{Exceptions}
+\begin{lstlisting}[language=Python]
+try:
+    num = int(input("Enter a number: "))
+    result = 10 / num
+except ValueError:
+    print("Enter a valid number")
+except ZeroDivisionError:
+    print("Enter a non-zero number")
+except Exception as e:                  # anything else
+    print("An error has occurred:", e)
+else:
+    print("no error:", result)          # runs only if nothing was raised
+finally:
+    print("always runs")
+\end{lstlisting}
+
+\section{Classes and objects}
+Object-oriented programming organises code around \emph{objects}. A \textbf{class} defines a new type; an
+\textbf{object} is an instance of it with its own copy of the attributes.
+\begin{lstlisting}[language=Python]
+class Student:
+    college = "IIT Bombay"                 # class variable: shared by ALL objects
+
+    def __init__(self, name, marks):       # constructor, runs on Student(...)
+        self.name = name                   # instance variables: one copy per object
+        self.marks = marks
+
+    def __str__(self):                     # used by print() and str()
+        return f"{self.name} ({self.college})"
+
+    def __len__(self):                     # used by len(obj)
+        return len(self.marks)
+
+    def __getitem__(self, i):              # used by obj[i]
+        return self.marks[i]
+
+    def average(self):                     # ordinary method: self is the object
+        return sum(self.marks) / len(self.marks)
+
+s = Student("Sanidhya", [90, 95])
+print(s, len(s), s[0], s.average())       # Sanidhya (IIT Bombay) 2 90 92.5
+\end{lstlisting}
+\cmd|self| is the object the method was called on. \cmd|__init__| and \cmd|__str__| have default versions;
+\cmd|__len__| and \cmd|__getitem__| must be defined before \cmd|len()| and \cmd|[]| work.
+
+\section{Summary}
+\begin{itemize}
+\item Names are labels on objects; \cmd|=| never copies. Mutating a shared list or dict is visible through every
+      name; rebinding is not. Strings, numbers and tuples are immutable.
+\item Four collections: \textbf{list} (ordered, mutable), \textbf{tuple} (ordered, immutable), \textbf{set}
+      (unique, unordered, fast \cmd|in|), \textbf{dict} (key to value, fast lookup by key).
+\item \cmd|in| / \cmd|not in| test substrings in strings, elements in sequences, and \emph{keys} in dicts.
+\item Comprehensions build lists, sets and dicts in one line; \cmd|enumerate| and \cmd|zip| replace index loops.
+\item Functions take positional, default, \cmd|*args| and \cmd|**kwargs| parameters; scope is LEGB, changed with
+      \cmd|global| and \cmd|nonlocal|; never use a mutable default.
+\item Use \cmd|with open(...)| for files, \cmd|try/except/else/finally| for errors, \cmd|re| for patterns,
+      \cmd|sys.argv| for arguments, \cmd|subprocess.run| for other programs, and classes with dunder methods to
+      make your own types behave like built-ins.
+\end{itemize}

@@ -1,0 +1,41 @@
+\documentclass[11pt,twoside,openany]{book}
+\input{preamble}
+
+\begin{document}
+\frontmatter
+\input{chapters/00-title}
+\tableofcontents
+\input{chapters/00-howto}
+
+\mainmatter
+\part{The Command Line}
+\input{chapters/01-unix-basics}
+\input{chapters/02-text-tools}
+\input{chapters/03-shell-mechanics}
+
+\part{Scripting}
+\input{chapters/04-bash}
+\input{chapters/05-sed-awk}
+
+\part{Code Management}
+\input{chapters/06-git}
+\input{chapters/07-make-debug}
+
+\part{The Web}
+\input{chapters/08-html-css}
+\input{chapters/09-javascript}
+
+\part{Python and Data}
+\input{chapters/10-python}
+\input{chapters/11-numpy}
+\input{chapters/12-matplotlib}
+\input{chapters/13-pandas}
+
+\part{Documents}
+\input{chapters/14-latex}
+
+\appendix
+\input{chapters/A-cross-tool}
+\input{chapters/B-course}
+
+\end{document}

@@ -1,0 +1,112 @@
+\chapter{Matplotlib}
+
+\begin{keyidea}
+\cmd|import matplotlib.pyplot as plt|. Each \cmd|plt.xxx| call draws on the \emph{current} figure and axes;
+\cmd|plt.show()| displays them. When unsure of an argument, the best reference is \cmd|help(plt.plot)|.
+Runnable examples: \cmd|notebooks/03_matplotlib.ipynb|.
+\end{keyidea}
+
+\section{Line plots}
+\begin{lstlisting}[language=Python]
+import numpy as np, matplotlib.pyplot as plt
+x = np.linspace(0, 10, 50); y = np.sin(x)
+
+plt.figure(figsize=(10, 5))                 # blank canvas, call it first
+plt.plot(x, y, marker="o")                  # line with circle markers
+plt.plot(x, y, "r*:")                       # format string: colour r, marker *, line style :
+plt.plot(y, "r*:")                          # only y: x is taken as 0, 1, 2, ...
+plt.plot(x, y, marker="o", ms=20, mec="g", mfc="hotpink", ls="-.")
+plt.show()
+\end{lstlisting}
+
+\begin{longtable}{@{}P{3.20cm}P{11.87cm}@{}}
+\toprule
+\cmd|marker| & \cmd|o * . , x + s D ^ v| \ldots{} (all in \cmd|plt.Line2D.markers|). \\
+\cmd|ls| / \cmd|linestyle| & \cmd|-| solid, \cmd|--| dashed, \cmd|:| dotted, \cmd|-.| dash-dot (\cmd|plt.Line2D.lineStyles|). \\
+\cmd|color| / \cmd|c| & \cmd|r g b k m c y w|, names (\cmd|"hotpink"|) or hex (\cmd|"#1D4ED8"|). \\
+\cmd|ms|, \cmd|mec|, \cmd|mfc| & Marker size, marker edge colour, marker face colour. \\
+\cmd|lw| & Line width. \\
+\cmd|label| & Name shown by \cmd|plt.legend()|. \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Several lines.} \cmd|plt.plot(x1, y1, "bo-", x2, y2, "rs--")| works, but separate calls are clearer:
+\begin{lstlisting}[language=Python]
+plt.plot(x1, y1, "bo-", label="first")
+plt.plot(x2, y2, "rs--", label="second")
+plt.legend(); plt.show()
+\end{lstlisting}
+
+\section{Titles, labels, grid, legend, limits}
+\begin{lstlisting}[language=Python]
+font1 = {"family": "serif", "color": "blue", "size": 14}
+font2 = {"family": "serif", "color": "darkred", "size": 11}
+plt.title("Sports Watch Data", fontdict=font1, loc="left")   # loc: left / center / right
+plt.xlabel("Average Pulse", fontdict=font2)
+plt.ylabel("Calorie Burnage", fontdict=font2)
+plt.plot(x, y, label="Calorie vs Pulse")
+plt.grid(axis="y")              # grid lines only for y
+plt.legend(loc="upper left")
+plt.xlim(0, 0.1); plt.ylim(0, 0.5)
+\end{lstlisting}
+
+\section{Subplots}
+\begin{lstlisting}[language=Python]
+plt.subplot(1, 2, 1)            # 1 row, 2 columns, activate panel 1
+plt.plot(x, np.sin(x)); plt.title("sin")
+plt.subplot(1, 2, 2)            # activate panel 2
+plt.plot(x, np.cos(x)); plt.title("cos")
+plt.suptitle("Two panels"); plt.tight_layout(); plt.show()
+
+fig, axes = plt.subplots(2, 2, figsize=(8, 6))   # object style: axes[i, j].plot(...)
+axes[0, 0].plot(x, y); axes[0, 0].set_title("top left")
+\end{lstlisting}
+
+\section{Other plot types}
+\begin{lstlisting}[language=Python]
+# Scatter
+plt.scatter(x, y, color="red", label="Group 1")
+colors = np.random.randint(100, size=100); sizes = np.random.randint(100, size=100)
+plt.scatter(xs, ys, c=colors, s=sizes, alpha=0.6, cmap="nipy_spectral")
+plt.colorbar()        # shows the colour map's range: which value maps to which colour
+
+# Bar
+plt.bar(np.array(["A", "B", "C", "D"]), np.array([3, 8, 1, 10]), color="r", width=0.5)
+plt.barh(...)         # horizontal bars (use height= instead of width=)
+
+# Histogram
+data = np.random.randn(1000)
+plt.hist(data, bins=30, edgecolor="black")      # 30 equal-width bins
+plt.hist(ints, bins=np.arange(-1, 51, 1))       # explicit edges: [-1,0), [0,1), ..., [49,50]
+
+# Pie
+plt.pie(np.array([35, 25, 25, 15]), labels=["Apples", "Bananas", "Cherries", "Dates"])
+\end{lstlisting}
+
+\section{\texttt{plt} functions versus \texttt{ax} methods}
+\cmd|plt.subplots()| returns a figure and one or more \emph{Axes} objects. With several panels, call methods on
+the Axes directly; most names gain a \cmd|set_| prefix.
+\begin{longtable}{@{}P{5.05cm}P{5.05cm}P{4.56cm}@{}}
+\toprule
+\textbf{pyplot (current axes)} & \textbf{Axes method} & \textbf{Purpose} \\ \midrule
+\cmd|plt.plot(x, y)| & \cmd|ax.plot(x, y)| & Line plot \\
+\cmd|plt.title("t")| & \cmd|ax.set_title("t")| & Title \\
+\cmd|plt.xlabel("x")| & \cmd|ax.set_xlabel("x")| & Axis label \\
+\cmd|plt.xlim(0, 1)| & \cmd|ax.set_xlim(0, 1)| & Axis range \\
+\cmd|plt.legend()| & \cmd|ax.legend()| & Legend \\
+\cmd|plt.grid()| & \cmd|ax.grid()| & Grid \\
+\cmd|plt.savefig(f)| & \cmd|fig.savefig(f)| & Save the whole figure \\
+\bottomrule
+\end{longtable}
+
+\section{Saving}
+\cmd|plt.savefig("plot.png", dpi=200, bbox_inches="tight")| (call it \emph{before} \cmd|plt.show()|, which clears the figure).
+
+\section{Summary}
+\begin{itemize}
+\item Create a canvas (\cmd|plt.figure| or \cmd|plt.subplots|), draw (\cmd|plot|, \cmd|scatter|, \cmd|bar|, \cmd|hist|,
+      \cmd|pie|), label (\cmd|title|, \cmd|xlabel|, \cmd|ylabel|, \cmd|legend|, \cmd|grid|), then \cmd|savefig| and \cmd|show|.
+\item Style lines with a format string (\cmd|"r*:"|) or keywords (\cmd|color|, \cmd|marker|, \cmd|ls|, \cmd|lw|, \cmd|ms|).
+\item Use \cmd|plt.subplot(r, c, i)| for quick panels, and the \cmd|fig, ax| style when there are several.
+\item Colour scatter points by value with \cmd|c=...|, \cmd|cmap|, and explain the mapping with \cmd|plt.colorbar()|.
+\end{itemize}
