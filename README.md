@@ -4,7 +4,7 @@ Compiled by Sanidhya Saraf. Structured, complete and verified notes for Software
 
 | You want to | Open |
 |---|---|
-| Revise the whole course | [`pdf/SSL-Handbook.pdf`](pdf/SSL-Handbook.pdf) (119 pages) |
+| Revise the whole course | [`pdf/SSL-Handbook.pdf`](pdf/SSL-Handbook.pdf) (133 pages) |
 | Read only one topic | [`pdf/chapters/`](pdf/chapters) (one PDF per chapter) |
 | Learn Pandas | [`pdf/chapters/13-pandas.pdf`](pdf/chapters/13-pandas.pdf) and [`notebooks/04_pandas.ipynb`](notebooks/04_pandas.ipynb) |
 | Practise NumPy (views, axes, broadcasting) | [`notebooks/02_numpy.ipynb`](notebooks/02_numpy.ipynb) |
